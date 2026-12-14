@@ -1,0 +1,1219 @@
+{
+ "eda": {
+  "meta": {
+   "title": {
+    "en": "Environment Design Assessment 2027 (sample)",
+    "zh": "环境设计评估 2027（示例）"
+   },
+   "version": "sample v0",
+   "purpose": {
+    "en": "Sample purpose text.",
+    "zh": "示例目的。"
+   },
+   "scale": [
+    {
+     "value": 0,
+     "label": {
+      "en": "Not yet",
+      "zh": "尚未"
+     },
+     "desc": {
+      "en": "Not in place, or seen only once.",
+      "zh": "尚未做到，或只偶尔看到。"
+     }
+    },
+    {
+     "value": 1,
+     "label": {
+      "en": "Partly",
+      "zh": "部分做到"
+     },
+     "desc": {
+      "en": "In place in some areas or at some times of the day.",
+      "zh": "部分区域或部分时段做到。"
+     }
+    },
+    {
+     "value": 2,
+     "label": {
+      "en": "Consistently",
+      "zh": "持续做到"
+     },
+     "desc": {
+      "en": "In place across the room and through the day.",
+      "zh": "整个教室、全天都做到。"
+     }
+    }
+   ],
+   "howToUse": {
+    "self": [
+     {
+      "en": "Sample step 1: walk the room at the children's eye level.",
+      "zh": "示例步骤1：以幼儿的视线高度走一遍教室。"
+     },
+     {
+      "en": "Sample step 2: walk the room at the children's eye level.",
+      "zh": "示例步骤2：以幼儿的视线高度走一遍教室。"
+     }
+    ],
+    "peer": [
+     {
+      "en": "Sample step 1: walk the room at the children's eye level.",
+      "zh": "示例步骤1：以幼儿的视线高度走一遍教室。"
+     },
+     {
+      "en": "Sample step 2: walk the room at the children's eye level.",
+      "zh": "示例步骤2：以幼儿的视线高度走一遍教室。"
+     }
+    ],
+    "after": [
+     {
+      "en": "Sample step 1: walk the room at the children's eye level.",
+      "zh": "示例步骤1：以幼儿的视线高度走一遍教室。"
+     }
+    ]
+   },
+   "principlesNote": {
+    "en": "Sample note on how the items link to the brand principles.",
+    "zh": "示例说明：各项目与品牌原则的联系。"
+   }
+  },
+  "sections": [
+   {
+    "id": "A",
+    "kind": "core",
+    "levels": [
+     "infant",
+     "early",
+     "preschool"
+    ],
+    "title": {
+     "en": "A welcoming room",
+     "zh": "温馨的教室"
+    },
+    "intent": {
+     "en": "Sample intent for section A.",
+     "zh": "A 部分的示例意图。"
+    },
+    "items": [
+     {
+      "id": "A1",
+      "text": {
+       "en": "The entrance shows the class name and the children's photographs at their eye level.",
+       "zh": "教室入口在幼儿视线高度展示班级名称和幼儿照片。"
+      },
+      "lookFor": [
+       {
+        "en": "Sample look-for one for A1.",
+        "zh": "示例观察要点一（A1）。"
+       },
+       {
+        "en": "Sample look-for two for A1.",
+        "zh": "示例观察要点二（A1）。"
+       }
+      ],
+      "levels": [
+       "infant",
+       "early",
+       "preschool"
+      ],
+      "tags": {
+       "beeCurious": [
+        "enabling-environment"
+       ],
+       "agape": [
+        "empowerment"
+       ],
+       "quality": [
+        "env-branding"
+       ],
+       "design": [],
+       "leg": [
+        "classroom-identification"
+       ]
+      },
+      "national": [
+       "NEL 2022 sample reference"
+      ],
+      "source": [
+       "sample"
+      ]
+     },
+     {
+      "id": "A2",
+      "text": {
+       "en": "Shelves are low and open so that children can reach materials on their own.",
+       "zh": "架子低矮开放，幼儿可以自己取用材料。"
+      },
+      "lookFor": [
+       {
+        "en": "Sample look-for one for A2.",
+        "zh": "示例观察要点一（A2）。"
+       },
+       {
+        "en": "Sample look-for two for A2.",
+        "zh": "示例观察要点二（A2）。"
+       }
+      ],
+      "levels": [
+       "infant",
+       "early",
+       "preschool"
+      ],
+      "tags": {
+       "beeCurious": [
+        "enabling-environment"
+       ],
+       "agape": [
+        "empowerment"
+       ],
+       "quality": [
+        "env-furniture"
+       ],
+       "design": [
+        "furnishings"
+       ],
+       "leg": [
+        "accessibility"
+       ]
+      },
+      "national": [
+       "NEL 2022 sample reference"
+      ],
+      "source": [
+       "sample"
+      ]
+     },
+     {
+      "id": "A3",
+      "text": {
+       "en": "Displays show the children's own work with their words.",
+       "zh": "展示幼儿自己的作品和他们的话语。"
+      },
+      "lookFor": [
+       {
+        "en": "Sample look-for one for A3.",
+        "zh": "示例观察要点一（A3）。"
+       },
+       {
+        "en": "Sample look-for two for A3.",
+        "zh": "示例观察要点二（A3）。"
+       }
+      ],
+      "levels": [
+       "infant",
+       "early",
+       "preschool"
+      ],
+      "tags": {
+       "beeCurious": [
+        "enabling-environment"
+       ],
+       "agape": [
+        "empowerment"
+       ],
+       "quality": [
+        "cur-display"
+       ],
+       "design": [
+        "displays"
+       ],
+       "leg": [
+        "purposeful-displays"
+       ]
+      },
+      "national": [
+       "NEL 2022 sample reference"
+      ],
+      "source": [
+       "sample"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "B",
+    "kind": "core",
+    "levels": [
+     "infant",
+     "early",
+     "preschool"
+    ],
+    "title": {
+     "en": "A room that teaches",
+     "zh": "会教学的教室"
+    },
+    "intent": {
+     "en": "Sample intent for section B.",
+     "zh": "B 部分的示例意图。"
+    },
+    "items": [
+     {
+      "id": "B1",
+      "text": {
+       "en": "Materials for the current concept are set out for children to practise during play.",
+       "zh": "当前概念的材料已摆放好，供幼儿在游戏中练习。"
+      },
+      "lookFor": [
+       {
+        "en": "Sample look-for one for B1.",
+        "zh": "示例观察要点一（B1）。"
+       },
+       {
+        "en": "Sample look-for two for B1.",
+        "zh": "示例观察要点二（B1）。"
+       }
+      ],
+      "levels": [
+       "infant",
+       "early",
+       "preschool"
+      ],
+      "tags": {
+       "beeCurious": [
+        "rehearse-retrieve",
+        "intentionality"
+       ],
+       "agape": [
+        "empowerment"
+       ],
+       "quality": [
+        "cur-materials"
+       ],
+       "design": [],
+       "leg": [
+        "curriculum-updates"
+       ]
+      },
+      "national": [
+       "NEL 2022 sample reference"
+      ],
+      "source": [
+       "sample"
+      ]
+     },
+     {
+      "id": "B2",
+      "text": {
+       "en": "Walkways are clear and teachers can see every child from any point in the room.",
+       "zh": "通道畅通，教师在教室任何位置都能看到每位幼儿。"
+      },
+      "lookFor": [
+       {
+        "en": "Sample look-for one for B2.",
+        "zh": "示例观察要点一（B2）。"
+       },
+       {
+        "en": "Sample look-for two for B2.",
+        "zh": "示例观察要点二（B2）。"
+       }
+      ],
+      "levels": [
+       "infant",
+       "early",
+       "preschool"
+      ],
+      "tags": {
+       "beeCurious": [
+        "responsive-routines"
+       ],
+       "agape": [
+        "empowerment"
+       ],
+       "quality": [
+        "ops-hygiene-safety-supervision"
+       ],
+       "design": [],
+       "leg": [
+        "safety"
+       ]
+      },
+      "national": [
+       "NEL 2022 sample reference"
+      ],
+      "source": [
+       "sample"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "C",
+    "kind": "spaces",
+    "levels": [
+     "infant"
+    ],
+    "title": {
+     "en": "Learning spaces: Infant",
+     "zh": "学习空间：婴儿班"
+    },
+    "intent": {
+     "en": "Sample intent for infant spaces.",
+     "zh": "婴儿班学习空间的示例意图。"
+    },
+    "items": [
+     {
+      "id": "C1",
+      "text": {
+       "en": "A soft floor area lets infants move and reach for objects safely.",
+       "zh": "柔软的地面区域让婴儿安全地活动和伸手取物。"
+      },
+      "lookFor": [
+       {
+        "en": "Sample look-for one for C1.",
+        "zh": "示例观察要点一（C1）。"
+       },
+       {
+        "en": "Sample look-for two for C1.",
+        "zh": "示例观察要点二（C1）。"
+       }
+      ],
+      "levels": [
+       "infant"
+      ],
+      "tags": {
+       "beeCurious": [
+        "enabling-environment"
+       ],
+       "agape": [
+        "empowerment"
+       ],
+       "quality": [
+        "cur-display"
+       ],
+       "design": [],
+       "leg": [
+        "learning-spaces"
+       ]
+      },
+      "national": [
+       "EYDF 2023 sample reference"
+      ],
+      "source": [
+       "sample"
+      ]
+     },
+     {
+      "id": "C2",
+      "text": {
+       "en": "A cosy book corner has sturdy board books within reach.",
+       "zh": "温馨的图书角有婴儿伸手可及的硬页书。"
+      },
+      "lookFor": [
+       {
+        "en": "Sample look-for one for C2.",
+        "zh": "示例观察要点一（C2）。"
+       },
+       {
+        "en": "Sample look-for two for C2.",
+        "zh": "示例观察要点二（C2）。"
+       }
+      ],
+      "levels": [
+       "infant"
+      ],
+      "tags": {
+       "beeCurious": [
+        "enabling-environment"
+       ],
+       "agape": [
+        "empowerment"
+       ],
+       "quality": [
+        "cur-display"
+       ],
+       "design": [],
+       "leg": [
+        "learning-spaces"
+       ]
+      },
+      "national": [
+       "EYDF 2023 sample reference"
+      ],
+      "source": [
+       "sample"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "D",
+    "kind": "spaces",
+    "levels": [
+     "early"
+    ],
+    "title": {
+     "en": "Learning spaces: Early Years",
+     "zh": "学习空间：幼儿班与小小班"
+    },
+    "intent": {
+     "en": "Sample intent for early years spaces.",
+     "zh": "幼儿班学习空间的示例意图。"
+    },
+    "items": [
+     {
+      "id": "D1",
+      "text": {
+       "en": "A sensory space offers two or three materials to explore each week.",
+       "zh": "感官区每周提供两至三种可探索的材料。"
+      },
+      "lookFor": [
+       {
+        "en": "Sample look-for one for D1.",
+        "zh": "示例观察要点一（D1）。"
+       },
+       {
+        "en": "Sample look-for two for D1.",
+        "zh": "示例观察要点二（D1）。"
+       }
+      ],
+      "levels": [
+       "early"
+      ],
+      "tags": {
+       "beeCurious": [
+        "enabling-environment"
+       ],
+       "agape": [
+        "empowerment"
+       ],
+       "quality": [
+        "cur-display"
+       ],
+       "design": [],
+       "leg": [
+        "learning-spaces"
+       ]
+      },
+      "national": [
+       "EYDF 2023 sample reference"
+      ],
+      "source": [
+       "sample"
+      ]
+     },
+     {
+      "id": "D2",
+      "text": {
+       "en": "A pretend-play space is set up with real-life objects.",
+       "zh": "扮演区摆放了真实生活物品。"
+      },
+      "lookFor": [
+       {
+        "en": "Sample look-for one for D2.",
+        "zh": "示例观察要点一（D2）。"
+       },
+       {
+        "en": "Sample look-for two for D2.",
+        "zh": "示例观察要点二（D2）。"
+       }
+      ],
+      "levels": [
+       "early"
+      ],
+      "tags": {
+       "beeCurious": [
+        "enabling-environment"
+       ],
+       "agape": [
+        "empowerment"
+       ],
+       "quality": [
+        "cur-display"
+       ],
+       "design": [],
+       "leg": [
+        "learning-spaces"
+       ]
+      },
+      "national": [
+       "EYDF 2023 sample reference"
+      ],
+      "source": [
+       "sample"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "E",
+    "kind": "spaces",
+    "levels": [
+     "preschool"
+    ],
+    "title": {
+     "en": "Learning spaces: Preschool",
+     "zh": "学习空间：学前班"
+    },
+    "intent": {
+     "en": "Sample intent for preschool spaces.",
+     "zh": "学前班学习空间的示例意图。"
+    },
+    "items": [
+     {
+      "id": "E1",
+      "text": {
+       "en": "Each learning centre offers activities at three levels of difficulty.",
+       "zh": "每个学习中心提供三个难度层次的活动。"
+      },
+      "lookFor": [
+       {
+        "en": "Sample look-for one for E1.",
+        "zh": "示例观察要点一（E1）。"
+       },
+       {
+        "en": "Sample look-for two for E1.",
+        "zh": "示例观察要点二（E1）。"
+       }
+      ],
+      "levels": [
+       "preschool"
+      ],
+      "tags": {
+       "beeCurious": [
+        "enabling-environment"
+       ],
+       "agape": [
+        "empowerment"
+       ],
+       "quality": [
+        "cur-materials"
+       ],
+       "design": [],
+       "leg": [
+        "learning-spaces"
+       ]
+      },
+      "national": [
+       "NEL 2022 sample reference"
+      ],
+      "source": [
+       "sample"
+      ]
+     },
+     {
+      "id": "E2",
+      "text": {
+       "en": "An inquiry wall shows the class question and what children have found so far.",
+       "zh": "探究墙展示班级的探究问题和幼儿目前的发现。"
+      },
+      "lookFor": [
+       {
+        "en": "Sample look-for one for E2.",
+        "zh": "示例观察要点一（E2）。"
+       },
+       {
+        "en": "Sample look-for two for E2.",
+        "zh": "示例观察要点二（E2）。"
+       }
+      ],
+      "levels": [
+       "preschool"
+      ],
+      "tags": {
+       "beeCurious": [
+        "enabling-environment"
+       ],
+       "agape": [
+        "empowerment"
+       ],
+       "quality": [
+        "cur-display"
+       ],
+       "design": [],
+       "leg": [
+        "learning-spaces",
+        "purposeful-displays"
+       ]
+      },
+      "national": [
+       "NEL 2022 sample reference"
+      ],
+      "source": [
+       "sample"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "walkthrough": {
+  "meta": {
+   "title": "Leader Centre Walkthrough 2027 (sample)",
+   "version": "sample v0",
+   "purpose": "Sample purpose text.",
+   "rationale": "Sample rationale text.",
+   "scale": [
+    {
+     "value": 0,
+     "label": "Not yet",
+     "desc": "Not in place, or seen only once."
+    },
+    {
+     "value": 1,
+     "label": "Partly",
+     "desc": "In place in some areas or at some times of the day."
+    },
+    {
+     "value": 2,
+     "label": "Consistently",
+     "desc": "In place across the room and through the day."
+    }
+   ],
+   "workflow": {
+    "beforeTerm": [
+     "Sample beforeTerm step one.",
+     "Sample beforeTerm step two."
+    ],
+    "daily": [
+     "Sample daily step one.",
+     "Sample daily step two."
+    ],
+    "weekly": [
+     "Sample weekly step one.",
+     "Sample weekly step two."
+    ],
+    "midTerm": [
+     "Sample midTerm step one.",
+     "Sample midTerm step two."
+    ],
+    "endOfTerm": [
+     "Sample endOfTerm step one.",
+     "Sample endOfTerm step two."
+    ]
+   },
+   "termPlan": [
+    {
+     "week": 1,
+     "focus": [
+      "F1"
+     ],
+     "note": "Sample note for week 1."
+    },
+    {
+     "week": 2,
+     "focus": [
+      "F1",
+      "F2"
+     ],
+     "note": "Sample note for week 2."
+    },
+    {
+     "week": 3,
+     "focus": [
+      "F2"
+     ],
+     "note": "Sample note for week 3."
+    },
+    {
+     "week": 4,
+     "focus": [
+      "F3"
+     ],
+     "note": "Sample note for week 4."
+    },
+    {
+     "week": 5,
+     "focus": [
+      "F3",
+      "F1"
+     ],
+     "note": "Sample note for week 5."
+    },
+    {
+     "week": 6,
+     "focus": [
+      "F2"
+     ],
+     "note": "Sample note for week 6."
+    },
+    {
+     "week": 7,
+     "focus": [
+      "F3"
+     ],
+     "note": "Sample note for week 7."
+    },
+    {
+     "week": 8,
+     "focus": [
+      "F1",
+      "F2"
+     ],
+     "note": "Sample note for week 8."
+    },
+    {
+     "week": 9,
+     "focus": [
+      "F3"
+     ],
+     "note": "Sample note for week 9."
+    },
+    {
+     "week": 10,
+     "focus": [
+      "F1",
+      "F2",
+      "F3"
+     ],
+     "note": "Sample note for week 10."
+    }
+   ]
+  },
+  "focusAreas": [
+   {
+    "id": "F1",
+    "title": "Classroom identity and layout",
+    "intent": "Sample intent for F1.",
+    "kind": "structural",
+    "when": "Weeks 1-2, then spot checks",
+    "items": [
+     {
+      "id": "F1.1",
+      "text": "Each classroom entrance shows the class name and the children's photographs.",
+      "lookFor": [
+       "Sample look-for one for F1.1.",
+       "Sample look-for two for F1.1."
+      ],
+      "levels": [
+       "infant",
+       "early",
+       "preschool"
+      ],
+      "tags": {
+       "beeCurious": [
+        "enabling-environment"
+       ],
+       "agape": [
+        "empowerment"
+       ],
+       "quality": [
+        "env-branding"
+       ],
+       "design": [],
+       "leg": [
+        "classroom-identification"
+       ]
+      },
+      "national": [],
+      "source": [
+       "sample"
+      ],
+      "edaLink": [
+       "A1"
+      ]
+     },
+     {
+      "id": "F1.2",
+      "text": "Materials are stored on low, open shelves in every classroom.",
+      "lookFor": [
+       "Sample look-for one for F1.2.",
+       "Sample look-for two for F1.2."
+      ],
+      "levels": [
+       "infant",
+       "early",
+       "preschool"
+      ],
+      "tags": {
+       "beeCurious": [
+        "enabling-environment"
+       ],
+       "agape": [
+        "empowerment"
+       ],
+       "quality": [
+        "env-furniture"
+       ],
+       "design": [],
+       "leg": [
+        "accessibility"
+       ]
+      },
+      "national": [],
+      "source": [
+       "sample"
+      ],
+      "edaLink": [
+       "A2"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F2",
+    "title": "Materials and displays",
+    "intent": "Sample intent for F2.",
+    "kind": "structural",
+    "when": "Weeks 2-3 and 6",
+    "items": [
+     {
+      "id": "F2.1",
+      "text": "Displays are current and show children's own work.",
+      "lookFor": [
+       "Sample look-for one for F2.1.",
+       "Sample look-for two for F2.1."
+      ],
+      "levels": [
+       "infant",
+       "early",
+       "preschool"
+      ],
+      "tags": {
+       "beeCurious": [
+        "enabling-environment"
+       ],
+       "agape": [
+        "empowerment"
+       ],
+       "quality": [
+        "cur-display"
+       ],
+       "design": [],
+       "leg": [
+        "purposeful-displays"
+       ]
+      },
+      "national": [],
+      "source": [
+       "sample"
+      ],
+      "edaLink": [
+       "A3"
+      ]
+     },
+     {
+      "id": "F2.2",
+      "text": "Materials for the current concept are out for children to use.",
+      "lookFor": [
+       "Sample look-for one for F2.2.",
+       "Sample look-for two for F2.2."
+      ],
+      "levels": [
+       "infant",
+       "early",
+       "preschool"
+      ],
+      "tags": {
+       "beeCurious": [
+        "rehearse-retrieve"
+       ],
+       "agape": [
+        "empowerment"
+       ],
+       "quality": [
+        "cur-materials"
+       ],
+       "design": [],
+       "leg": [
+        "purposeful-displays"
+       ]
+      },
+      "national": [],
+      "source": [
+       "sample"
+      ],
+      "edaLink": [
+       "B1"
+      ]
+     }
+    ]
+   },
+   {
+    "id": "F3",
+    "title": "Interactions and routines",
+    "intent": "Sample intent for F3.",
+    "kind": "process",
+    "when": "Weeks 4-5, 7 and 9",
+    "items": [
+     {
+      "id": "F3.1",
+      "text": "Teachers hold back-and-forth conversations with children during play.",
+      "lookFor": [
+       "Sample look-for one for F3.1.",
+       "Sample look-for two for F3.1."
+      ],
+      "levels": [
+       "infant",
+       "early",
+       "preschool"
+      ],
+      "tags": {
+       "beeCurious": [
+        "interactions"
+       ],
+       "agape": [
+        "guidance-support"
+       ],
+       "quality": [
+        "cur-teaching-learning"
+       ],
+       "design": [],
+       "leg": []
+      },
+      "national": [],
+      "source": [
+       "sample"
+      ],
+      "edaLink": []
+     },
+     {
+      "id": "F3.2",
+      "text": "Routines give children the chance to practise what they are learning.",
+      "lookFor": [
+       "Sample look-for one for F3.2.",
+       "Sample look-for two for F3.2."
+      ],
+      "levels": [
+       "infant",
+       "early",
+       "preschool"
+      ],
+      "tags": {
+       "beeCurious": [
+        "responsive-routines"
+       ],
+       "agape": [
+        "empowerment"
+       ],
+       "quality": [
+        "ppl-actions-behaviour"
+       ],
+       "design": [],
+       "leg": []
+      },
+      "national": [],
+      "source": [
+       "sample"
+      ],
+      "edaLink": []
+     },
+     {
+      "id": "F3.3",
+      "text": "Teachers can see and supervise every child at all times.",
+      "lookFor": [
+       "Sample look-for one for F3.3.",
+       "Sample look-for two for F3.3."
+      ],
+      "levels": [
+       "infant",
+       "early",
+       "preschool"
+      ],
+      "tags": {
+       "beeCurious": [
+        "responsive-routines"
+       ],
+       "agape": [
+        "empowerment"
+       ],
+       "quality": [
+        "ops-hygiene-safety-supervision"
+       ],
+       "design": [],
+       "leg": [
+        "safety"
+       ]
+      },
+      "national": [],
+      "source": [
+       "sample"
+      ],
+      "edaLink": [
+       "B2"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "labels": {
+  "beeCurious": {
+   "_": {
+    "en": "BEE Curious",
+    "zh": "BEE Curious 示例原则"
+   },
+   "unique-child": {
+    "en": "Sample principle 1",
+    "zh": "示例原则一"
+   },
+   "key-person": {
+    "en": "Sample principle 2",
+    "zh": "示例原则二"
+   },
+   "interactions": {
+    "en": "Sample principle 3",
+    "zh": "示例原则三"
+   },
+   "playful-teaching": {
+    "en": "Sample principle 4",
+    "zh": "示例原则四"
+   },
+   "enabling-environment": {
+    "en": "Sample principle 5",
+    "zh": "示例原则五"
+   },
+   "responsive-routines": {
+    "en": "Sample principle 6",
+    "zh": "示例原则六"
+   },
+   "intentionality": {
+    "en": "Sample principle 7",
+    "zh": "示例原则七"
+   },
+   "rehearse-retrieve": {
+    "en": "Sample principle 8",
+    "zh": "示例原则八"
+   }
+  },
+  "agape": {
+   "_": {
+    "en": "Agape Teaching Principles",
+    "zh": "Agape 示例教学原则"
+   },
+   "authentic-active-learning": {
+    "en": "Sample teaching principle 1"
+   },
+   "guidance-support": {
+    "en": "Sample teaching principle 2"
+   },
+   "authentic-assessment": {
+    "en": "Sample teaching principle 3"
+   },
+   "positive-connections": {
+    "en": "Sample teaching principle 4"
+   },
+   "empowerment": {
+    "en": "Sample teaching principle 5"
+   }
+  },
+  "quality": {
+   "_": {
+    "en": "Sample quality markers",
+    "zh": "示例质量指标"
+   },
+   "env-branding": {
+    "en": "Sample marker 1",
+    "dim": "Sample dimension A"
+   },
+   "env-layout": {
+    "en": "Sample marker 2",
+    "dim": "Sample dimension A"
+   },
+   "env-furniture": {
+    "en": "Sample marker 3",
+    "dim": "Sample dimension A"
+   },
+   "cur-teaching-learning": {
+    "en": "Sample marker 4",
+    "dim": "Sample dimension B"
+   },
+   "cur-materials": {
+    "en": "Sample marker 5",
+    "dim": "Sample dimension B"
+   },
+   "cur-display": {
+    "en": "Sample marker 6",
+    "dim": "Sample dimension B"
+   },
+   "ops-hygiene-safety-supervision": {
+    "en": "Sample marker 7",
+    "dim": "Sample dimension C"
+   },
+   "ppl-actions-behaviour": {
+    "en": "Sample marker 8",
+    "dim": "Sample dimension D"
+   },
+   "ppl-brand-culture": {
+    "en": "Sample marker 9",
+    "dim": "Sample dimension D"
+   }
+  },
+  "design": {
+   "_": {
+    "en": "Sample design principles",
+    "zh": "示例设计原则"
+   },
+   "nature": {
+    "en": "Sample design principle 1",
+    "zh": "示例设计原则一"
+   },
+   "colour": {
+    "en": "Sample design principle 2",
+    "zh": "示例设计原则二"
+   },
+   "furnishings": {
+    "en": "Sample design principle 3",
+    "zh": "示例设计原则三"
+   },
+   "texture": {
+    "en": "Sample design principle 4",
+    "zh": "示例设计原则四"
+   },
+   "displays": {
+    "en": "Sample design principle 5",
+    "zh": "示例设计原则五"
+   },
+   "elements": {
+    "en": "Sample design principle 6",
+    "zh": "示例设计原则六"
+   },
+   "focal-points": {
+    "en": "Sample design principle 7",
+    "zh": "示例设计原则七"
+   }
+  },
+  "leg": {
+   "_": {
+    "en": "Sample environment guidelines",
+    "zh": "示例环境指南"
+   },
+   "enabling-environment": {
+    "en": "Sample guideline 1",
+    "zh": "示例指南一"
+   },
+   "classroom-identification": {
+    "en": "Sample guideline 2",
+    "zh": "示例指南二"
+   },
+   "learning-spaces": {
+    "en": "Sample guideline 3",
+    "zh": "示例指南三"
+   },
+   "accessibility": {
+    "en": "Sample guideline 4",
+    "zh": "示例指南四"
+   },
+   "curriculum-updates": {
+    "en": "Sample guideline 5",
+    "zh": "示例指南五"
+   },
+   "purposeful-displays": {
+    "en": "Sample guideline 6",
+    "zh": "示例指南六"
+   },
+   "minimise-clutter": {
+    "en": "Sample guideline 7",
+    "zh": "示例指南七"
+   },
+   "safety": {
+    "en": "Sample guideline 8",
+    "zh": "示例指南八"
+   }
+  },
+  "levels": {
+   "infant": {
+    "en": "Infant level (sample)",
+    "zh": "婴儿级别（示例）"
+   },
+   "early": {
+    "en": "Early level (sample)",
+    "zh": "幼儿初级（示例）"
+   },
+   "preschool": {
+    "en": "Preschool level (sample)",
+    "zh": "学前级别（示例）"
+   }
+  }
+ }
+}

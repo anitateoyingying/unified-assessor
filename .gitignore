@@ -1,0 +1,17 @@
+# the checklists and the alignment content are internal brand documents — deployed to the edge function, never published
+supabase/functions/unified-assessor/content.ts
+supabase/.temp/
+node_modules/
+.DS_Store
+# anything from the private working folders that could be copied in by mistake
+eda2027.json
+walkthrough2027.json
+alignment.json
+labels.json
+*.docx
+*.pptx
+*.pdf
+*.ppt
+*.doc
+.env*
+.ua_pw

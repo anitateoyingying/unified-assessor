@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AGAPE Environment and Walkthrough 2027</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:ital,wght@0,400;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script src="vendor/docx.umd.js" defer></script>
+<script src="js/ui-kit.js" defer></script>
+<script src="js/i18n.js" defer></script>
+<script src="js/store.js" defer></script>
+<script src="js/report-docx.js" defer></script>
+<script src="js/plan-view.js" defer></script>
+<script src="js/teacher-view.js" defer></script>
+<script src="js/leader-view.js" defer></script>
+<script src="js/app.js" defer></script>
+</head>
+<body>
+<div class="rainbow-strip" aria-hidden="true"></div>
+
+<nav class="topbar" aria-label="App">
+  <a class="topbar-brand" href="#home"><span>AGAPE Environment and Walkthrough 2027</span></a>
+  <div id="nav-links" class="topbar-links hidden">
+    <a class="topbar-link" href="#home" data-route="home">Home</a>
+    <a class="topbar-link" href="#teacher" data-route="teacher">Teachers</a>
+    <a class="topbar-link" href="#leader" data-route="leader">Leaders</a>
+    <button type="button" id="lock-btn" class="ghost-btn" title="Lock the app. Your saved work stays on this device.">Lock</button>
+  </div>
+</nav>
+
+<div id="gate" class="gate hidden">
+  <div class="gate-card pop-in">
+    <h1>AGAPE Environment and Walkthrough 2027</h1>
+    <p>Enter the app password to continue.</p>
+    <form id="gate-form">
+      <input type="password" id="gate-input" placeholder="Password" aria-label="Password" autocomplete="current-password" required>
+      <button type="submit" id="gate-btn">Enter</button>
+    </form>
+    <p id="gate-error" class="gate-error hidden" role="alert"></p>
+  </div>
+</div>
+
+<main id="app" class="hidden">
+  <div id="global-errors" aria-live="assertive"></div>
+  <div id="view"></div>
+  <footer class="app-footer">
+    <p class="muted">AGAPE Little Uni. For internal use.</p>
+  </footer>
+</main>
+
+<noscript><p class="noscript">This app needs JavaScript. Turn it on in your browser and reload the page.</p></noscript>
+
+</body>
+</html>
