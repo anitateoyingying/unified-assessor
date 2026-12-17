@@ -12,6 +12,7 @@ if (!existsSync(CONTENT_TS)) {
   execFileSync(process.execPath, [fileURLToPath(new URL("../tools/make-content.mjs", import.meta.url)), "--sample"], { stdio: "pipe" });
 }
 const { CONTENT } = await import(CONTENT_TS.href);
+const { edaNumbers } = await import("../supabase/functions/unified-assessor/logic.ts");
 
 const URL_UNDER_TEST = "https://example.test/functions/v1/unified-assessor";
 const realFetch = globalThis.fetch;
@@ -30,8 +31,11 @@ const ENV = { MASTER_PASSWORD: "master-pw", UNIFIED_ASSESSOR_PASSWORD: "assessor
 const post = (body) => new Request(URL_UNDER_TEST, { method: "POST", body: typeof body === "string" ? body : JSON.stringify(body) });
 
 // The ids come from whatever content.ts holds, so the tests do not depend on the sample's wording.
-const isSafety = (item) => item.tags.quality.includes("ops-hygiene-safety-supervision") || item.tags.leg.includes("safety");
-const [LOW, FINE] = CONTENT.eda.sections.flatMap((section) => section.items).filter((item) => !isSafety(item));
+// The last two preschool items that are not safety items: in the real content their ids differ from the numbers
+// teachers see, which is what the model is given (NO) and what it answers with.
+const isSafety = (item) => item.urgent === true || item.tags.quality.includes("ops-hygiene-safety-supervision") || item.tags.leg.includes("safety");
+const [FINE, LOW] = CONTENT.eda.sections.flatMap((section) => section.items).filter((item) => item.levels.includes("preschool") && !isSafety(item)).slice(-2);
+const NO = Object.fromEntries(edaNumbers(CONTENT, "preschool"));
 const WALK = CONTENT.walkthrough.focusAreas[0].items[0];
 const NOTE = "The top shelf is above the reach of the children.";
 const analyseBody = (over) => ({
@@ -40,9 +44,9 @@ const analyseBody = (over) => ({
   ...over,
 });
 const REPLY = {
-  strengths: [{ text: "The entrance is **in place**.", itemIds: [FINE.id, "Z9"] }],
+  strengths: [{ text: "The entrance is **in place**.", itemIds: [NO[FINE.id], "Z9"] }],
   priorities: [{
-    title: "Shelves the children cannot reach", itemIds: [LOW.id, FINE.id, "Z9"], gap: "The top shelf is too high.", why: "Children choose for themselves.",
+    title: "Shelves the children cannot reach", itemIds: [NO[LOW.id], NO[FINE.id], "Z9"], gap: "The top shelf is too high.", why: "Children choose for themselves.",
     actions: [{ text: "Move two trays to the bottom shelf.", who: "Class teacher", weeks: 99 }, { text: "", who: "Class teacher", weeks: 1 }],
   }],
   summary: "The shelves are the main gap.",
@@ -187,7 +191,8 @@ test("analyse sends the rules as a system instruction, the record as the user tu
   const user = call.body.contents[0].parts[0].text;
   assert.match(system, /maximum staff-to-child ratios ECDA allows/);
   assert.ok(!system.includes(NOTE) && !system.includes(LOW.text.en));
-  assert.ok(user.includes(`[${LOW.id}] ${LOW.text.en}`) && user.includes(`| note: ${NOTE}`));
+  assert.ok(user.includes(`[${NO[LOW.id]}] ${LOW.text.en}`) && user.includes(`[${NO[LOW.id]}] Partly | note: ${NOTE}`));
+  assert.ok(!user.includes(`[${LOW.id}]`) && !user.includes(`[${FINE.id}]`), "the model is given the numbers teachers see, not the ids");
   assert.match(user, /----- BEGIN OBSERVATIONS [0-9a-f]{8} -----/);
   for (const name of ["Sample Centre Bedok", "K1 Honesty", "Tan Mei Ling", "Mr Lee", "2027-01-12", "assessor-pw"]) {
     assert.ok(!JSON.stringify(call.body).includes(name), `${name} must not be sent to the AI`);
@@ -202,7 +207,7 @@ test("a zh assessment is sent with the zh texts; a walkthrough is sent in Englis
   const handler = await load(ENV);
   const calls = scriptFetch(() => gemini({ ...REPLY, priorities: [{ ...REPLY.priorities[0], itemIds: [LOW.id, WALK.id] }] }));
   assert.equal((await handler(post(analyseBody({ lang: "zh" })))).status, 200);
-  assert.ok(calls[0].body.contents[0].parts[0].text.includes(`[${LOW.id}] ${LOW.text.zh}`));
+  assert.ok(calls[0].body.contents[0].parts[0].text.includes(`[${NO[LOW.id]}] ${LOW.text.zh}`));
   assert.match(calls[0].body.systemInstruction.parts[0].text, /Simplified Chinese as used in Singapore preschools/);
 
   const walkthrough = analyseBody({

@@ -431,11 +431,12 @@ h3 { font-size: 1.05rem; margin: 0 0 0.6rem; font-weight: 600; }
 .item-card.is-rated { border-left-color: var(--accent-deep); }
 .item-head { display: flex; align-items: flex-start; gap: 0.7rem; }
 .item-text { margin: 0.1rem 0 0; font-weight: 800; font-size: 1.02rem; line-height: 1.4; }
-.look-for { margin: 0.6rem 0 0.8rem; color: var(--text-secondary); font-size: 0.9rem; }
+.look-for, .covers { margin: 0.6rem 0 0.8rem; color: var(--text-secondary); font-size: 0.9rem; }
 .look-label { margin: 0; font-weight: 800; font-size: 0.8rem; }
-.look-for ul { margin: 0.15rem 0 0; padding-left: 1.2rem; }
+.look-for ul, .covers ul { margin: 0.15rem 0 0; padding-left: 1.2rem; }
 
 .rate { border: none; margin: 0; padding: 0; min-width: 0; }
+.item-head + .rate { margin-top: 0.8rem; } /* an item with no look-for */
 .rate-grid { display: grid; gap: 0.5rem; }
 .rate-grid.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .rate-grid.n4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }

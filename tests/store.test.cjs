@@ -40,11 +40,11 @@ const fresh = () => frozen(S.empty(TODAY));
 
 const REPLY = {
   summary: " The room is welcoming. ", model: "mock-model", fallbacksUsed: [],
-  strengths: [{ text: "Shelves are low and open.", itemIds: ["A2"] }],
+  strengths: [{ text: "Shelves are low and open.", itemIds: ["P1.2"] }],
   priorities: [
-    { title: "Entrance display", itemIds: ["A1", "bad id!"], gap: "No photographs at the door.", why: "Sample principle 5.",
+    { title: "Entrance display", itemIds: ["P1.1", "bad id!"], gap: "No photographs at the door.", why: "Sample principle 5.",
       actions: [{ text: "Put the photographs up.", who: "Class teacher", weeks: 1 }, { text: "Collect family photographs.", who: "Both class teachers", weeks: 4 }] },
-    { title: "Walkways", itemIds: ["B2"], gap: "A shelf blocks the view.", why: "Safety.", actions: [{ text: "Move the shelf.", who: "Class teacher", weeks: 99 }] },
+    { title: "Walkways", itemIds: ["P2.2"], gap: "A shelf blocks the view.", why: "Safety.", actions: [{ text: "Move the shelf.", who: "Class teacher", weeks: 99 }] },
   ],
 };
 
@@ -52,7 +52,7 @@ test("empty state has the contract shape and today's date", () => {
   same(S.empty(TODAY), {
     v: 1,
     teacher: { details: { centre: "", className: "", level: "", teachers: "", date: TODAY, mode: "self", partner: "" }, lang: "en", ratings: {}, plan: null },
-    leader: { details: { centre: "", term: "", year: "", leaders: "", termStart: "" }, entries: [], plan: null },
+    leader: { checklist: "", details: { centre: "", term: "", year: "", leaders: "", termStart: "" }, entries: [], plan: null },
   });
   assert.match(S.empty().teacher.details.date, /^\d{4}-\d{2}-\d{2}$/);
   assert.strictEqual(S.today(new Date(2027, 0, 6, 23, 30)), "2027-01-06");
@@ -77,21 +77,21 @@ test("setters refuse unknown keys and values of the wrong kind", () => {
   assert.throws(() => S.setTeacherDetail(state, "date", "2027-02-31"));
   assert.throws(() => S.setTeacherDetail(state, "centre", 5));
   assert.throws(() => S.setLang(state, "fr"));
-  assert.throws(() => S.setRating(state, "A1", { rating: 3 }));
+  assert.throws(() => S.setRating(state, "P1.1", { rating: 3 }));
   assert.throws(() => S.setRating(state, "__proto__", { rating: 1 }));
   assert.throws(() => S.addEntry(state, { itemId: "F1.1", rating: "na" }));
   assert.throws(() => S.setPlan(state, "parent", null));
 });
 
 test("setRating merges rating and note, and forgets an item left blank", () => {
-  let state = S.setRating(fresh(), "A1", { rating: 1 });
-  state = S.setRating(state, "A1", { note: "Photographs are above eye level." });
-  same(state.teacher.ratings, { A1: { rating: 1, note: "Photographs are above eye level." } });
-  state = S.setRating(state, "A2", { rating: "na" });
-  state = S.setRating(state, "A1", { rating: null });
-  same(state.teacher.ratings.A1, { rating: null, note: "Photographs are above eye level." });
-  state = S.setRating(state, "A1", { note: "" });
-  same(state.teacher.ratings, { A2: { rating: "na", note: "" } });
+  let state = S.setRating(fresh(), "P1.1", { rating: 1 });
+  state = S.setRating(state, "P1.1", { note: "Photographs are above eye level." });
+  same(state.teacher.ratings, { "P1.1": { rating: 1, note: "Photographs are above eye level." } });
+  state = S.setRating(state, "P1.2", { rating: "na" });
+  state = S.setRating(state, "P1.1", { rating: null });
+  same(state.teacher.ratings["P1.1"], { rating: null, note: "Photographs are above eye level." });
+  state = S.setRating(state, "P1.1", { note: "" });
+  same(state.teacher.ratings, { "P1.2": { rating: "na", note: "" } });
 });
 
 test("entries get ids, can be changed and removed", () => {
@@ -114,9 +114,9 @@ test("planFromReply adds ids and turns weeks into dates", () => {
   assert.strictEqual(plan.createdOn, "2027-12-20");
   assert.strictEqual(plan.model, "mock-model");
   assert.strictEqual(plan.summary, "The room is welcoming.");
-  same(plan.strengths, [{ id: "s1", text: "Shelves are low and open.", itemIds: ["A2"] }]);
+  same(plan.strengths, [{ id: "s1", text: "Shelves are low and open.", itemIds: ["P1.2"] }]);
   same(plan.priorities.map((p) => p.id), ["p1", "p2"]);
-  same(plan.priorities[0].itemIds, ["A1"]);
+  same(plan.priorities[0].itemIds, ["P1.1"]);
   same(plan.priorities[0].actions, [
     { id: "p1a1", text: "Put the photographs up.", who: "Class teacher", byWhen: "2027-12-27" },
     { id: "p1a2", text: "Collect family photographs.", who: "Both class teachers", byWhen: "2028-01-17" },
@@ -145,7 +145,7 @@ test("setPlan and updatePlan store a plan for one part only", () => {
 });
 
 test("reset clears one part and keeps the other", () => {
-  let state = S.setLang(S.setRating(S.setTeacherDetail(fresh(), "className", "K1"), "A1", { rating: 0 }), "zh");
+  let state = S.setLang(S.setRating(S.setTeacherDetail(fresh(), "className", "K1"), "P1.1", { rating: 0 }), "zh");
   state = S.addEntry(state, { itemId: "F1.1", rating: 0 });
   const noTeacher = S.resetTeacher(state, "2027-03-01");
   same(noTeacher.teacher, { ...plain(S.empty("2027-03-01").teacher), lang: "zh" });
@@ -156,7 +156,7 @@ test("reset clears one part and keeps the other", () => {
 });
 
 test("a progress file round-trips and replaces only its own part", () => {
-  let state = S.setRating(S.setTeacherDetail(fresh(), "level", "infant"), "C1", { rating: 1, note: "Mat is thin." });
+  let state = S.setRating(S.setTeacherDetail(fresh(), "level", "infant"), "P3.1", { rating: 1, note: "Mat is thin." });
   state = S.setPlan(state, "teacher", S.planFromReply(REPLY, TODAY));
   state = S.addEntry(state, { itemId: "F1.1", rating: 0 });
   const file = S.exportFile(state, "teacher");
@@ -175,17 +175,17 @@ test("importFile drops unknown keys and trims over-long text", () => {
   const data = {
     details: { centre: "c".repeat(300), className: "K2", level: "preschool", hacked: true },
     lang: "zh", junk: 1,
-    ratings: { A1: { rating: 2, note: "n".repeat(2000), by: "x" }, "bad key!": { rating: 1 }, B1: { rating: null } },
-    plan: { summary: "S", extra: 1, strengths: [{ id: "zz", text: "T", itemIds: ["A1", 7] }], priorities: [1, 2, 3, 4].map(() => ({ title: "P", actions: [1, 2, 3, 4, 5, 6, 7].map(() => ({ text: "A", by: "x" })) })) },
+    ratings: { "P1.1": { rating: 2, note: "n".repeat(2000), by: "x" }, "bad key!": { rating: 1 }, "P2.1": { rating: null } },
+    plan: { summary: "S", extra: 1, strengths: [{ id: "zz", text: "T", itemIds: ["P1.1", 7] }], priorities: [1, 2, 3, 4].map(() => ({ title: "P", actions: [1, 2, 3, 4, 5, 6, 7].map(() => ({ text: "A", by: "x" })) })) },
   };
   const teacher = S.importFile(S.empty(TODAY), JSON.stringify({ app: "agape-assessor", v: 1, who: "teacher", data })).teacher;
   same(Object.keys(teacher), ["details", "lang", "ratings", "plan"]);
   assert.strictEqual(teacher.details.centre.length, S.MAX.name);
   assert.strictEqual(teacher.details.hacked, undefined);
   assert.strictEqual(teacher.details.date, "");
-  same(Object.keys(teacher.ratings), ["A1", "B1"]);
-  same(teacher.ratings.A1, { rating: 2, note: "n".repeat(S.MAX.note) });
-  same(teacher.plan.strengths, [{ id: "s1", text: "T", itemIds: ["A1"] }]);
+  same(Object.keys(teacher.ratings), ["P1.1", "P2.1"]);
+  same(teacher.ratings["P1.1"], { rating: 2, note: "n".repeat(S.MAX.note) });
+  same(teacher.plan.strengths, [{ id: "s1", text: "T", itemIds: ["P1.1"] }]);
   assert.strictEqual(teacher.plan.priorities.length, 3);
   assert.strictEqual(teacher.plan.priorities[2].actions.length, 5);
   same(teacher.plan.priorities[2].actions[4], { id: "p3a5", text: "A", who: "", byWhen: "" });
@@ -200,7 +200,7 @@ test("importFile refuses wrong files with a message fit to show", () => {
   assert.throws(() => S.importFile(state, file({ v: 2 })), /different version/);
   assert.throws(() => S.importFile(state, file({ who: "parent" })), /damaged/);
   assert.throws(() => S.importFile(state, file({ data: [] })), /damaged/);
-  assert.throws(() => S.importFile(state, file({ data: { ratings: { A1: { rating: 7 } } } })), /damaged/);
+  assert.throws(() => S.importFile(state, file({ data: { ratings: { "P1.1": { rating: 7 } } } })), /damaged/);
   assert.throws(() => S.importFile(state, file({ data: { details: { centre: 5 } } })), /damaged/);
   assert.throws(() => S.importFile(state, file({ data: { plan: "x" } })), /damaged/);
   assert.throws(() => S.importFile(state, file({ who: "leader", data: { entries: [{ itemId: "F1.1", rating: "na" }] } })), /damaged/);
@@ -214,21 +214,82 @@ test("importFile refuses wrong files with a message fit to show", () => {
 
 test("teacherObservations keeps rated items of the chosen level only", () => {
   let state = S.setTeacherDetail(fresh(), "level", "infant");
-  state = S.setRating(state, "A1", { rating: 0, note: "  No photographs.  " });
-  state = S.setRating(state, "A2", { rating: 2 });
-  state = S.setRating(state, "A3", { rating: "na", note: "Shared room." });
-  state = S.setRating(state, "B1", { note: "Only a note." });
-  state = S.setRating(state, "C1", { rating: 1, note: "   " });
-  state = S.setRating(state, "E1", { rating: 0 }); // preschool item
+  state = S.setRating(state, "P1.1", { rating: 0, note: "  No photographs.  " });
+  state = S.setRating(state, "P1.2", { rating: 2 });
+  state = S.setRating(state, "P1.3", { rating: "na", note: "Shared room." });
+  state = S.setRating(state, "P2.1", { note: "Only a note." });
+  state = S.setRating(state, "P3.1", { rating: 1, note: "   " });
+  state = S.setRating(state, "P3.5", { rating: 0 }); // preschool item
   state = S.setRating(state, "Z9", { rating: 0 }); // not in the content
   same(S.teacherObservations(state, CONTENT), [
-    { itemId: "A1", rating: 0, note: "No photographs." },
-    { itemId: "A2", rating: 2 },
-    { itemId: "C1", rating: 1 },
+    { itemId: "P1.1", rating: 0, note: "No photographs." },
+    { itemId: "P1.2", rating: 2 },
+    { itemId: "P3.1", rating: 1 },
   ]);
   same(S.teacherObservations(S.setTeacherDetail(state, "level", ""), CONTENT), []);
-  same(S.sectionsFor(CONTENT, "preschool").map((s) => s.id), ["A", "B", "E"]);
-  same(S.sectionsFor(CONTENT, "early").map((s) => s.id), ["A", "B", "D"]);
+  same(S.sectionsFor(CONTENT, "preschool").map((s) => s.id), ["P1", "P2", "P3", "P4", "P5", "P6", "P7"]);
+  same(S.sectionsFor(CONTENT, "early")[2].items.map((item) => item.id), ["P3.3", "P3.4"]);
+  same(S.staleRatings(state, CONTENT), ["Z9"], "ratings of items that are not in the checklist: kept, and told apart");
+  same(S.staleRatings(fresh(), CONTENT), []);
+});
+
+test("itemNumbers: the number shown is the principle number and the position among the level's items", () => {
+  same(S.itemNumbers(CONTENT, "preschool"), {
+    "P1.1": "1.1", "P1.2": "1.2", "P1.3": "1.3", "P2.1": "2.1", "P2.2": "2.2", "P3.5": "3.1", "P3.6": "3.2",
+    "P4.1": "4.1", "P5.1": "5.1", "P6.2": "6.1", "P7.1": "7.1",
+  });
+  same(S.itemNumbers(CONTENT, "early")["P3.4"], "3.2");
+  same(S.itemNumbers(CONTENT, "infant")["P6.1"], "6.1");
+  // before a level is chosen every item is counted
+  same([S.itemNumbers(CONTENT, "")["P3.6"], S.itemNumbers(CONTENT, "")["P6.2"]], ["3.6", "6.2"]);
+  // sectionsFor carries the same numbers, and the principle's own
+  const sections = S.sectionsFor(CONTENT, "preschool");
+  same(sections.map((section) => section.no), ["1", "2", "3", "4", "5", "6", "7"]);
+  same(sections[2].items.map((item) => [item.id, item.no]), [["P3.5", "3.1"], ["P3.6", "3.2"]]);
+  same(sections[5].items.map((item) => [item.id, item.no]), [["P6.2", "6.1"]]);
+  assert.strictEqual("no" in CONTENT.eda.sections[2].items[4], false, "the content is not changed");
+});
+
+test("retireLeader stamps the checklist version and sets apart work recorded against another version", () => {
+  const VERSION = CONTENT.walkthrough.meta.version;
+  // nothing recorded: only the stamp changes, and a stamped part comes back as it is
+  const stamped = S.retireLeader(fresh(), CONTENT);
+  same(stamped.leader, { ...plain(S.empty(TODAY).leader), checklist: VERSION });
+  assert.strictEqual(S.retireLeader(stamped, CONTENT), stamped);
+  const current = S.addEntry(stamped, { itemId: "F1.1", rating: 0 });
+  assert.strictEqual(S.retireLeader(frozen(current), CONTENT), current);
+  assert.strictEqual(S.leaderObservations(current, CONTENT).length, 1);
+
+  // work saved before versions were recorded: the ids are this checklist's, the items behind them are not
+  let old = S.setLeaderDetail(fresh(), "termStart", "2027-01-04");
+  old = S.addEntry(old, { itemId: "F1.1", date: "2027-01-05", rating: 0, note: "Old note." });
+  old = S.addEntry(old, { itemId: "F9.9", date: "2027-01-05", rating: 1 });
+  old = S.setPlan(old, "leader", S.planFromReply({
+    strengths: [{ text: "Fine.", itemIds: ["F2.1"] }],
+    priorities: [{ title: "Old", itemIds: ["F1.1", "F9.9"], gap: "G.", why: "W.", actions: [{ text: "Do it.", who: "Centre leader", weeks: 1 }] }],
+  }, TODAY));
+  const retired = S.retireLeader(frozen(old), CONTENT);
+  assert.strictEqual(retired.leader.checklist, VERSION);
+  same(retired.leader.entries.map((e) => [e.id, e.itemId, e.note]), [["e1", "v1-F1.1", "Old note."], ["e2", "F9.9", ""]]);
+  same(retired.leader.plan.strengths[0].itemIds, ["v1-F2.1"]);
+  same(retired.leader.plan.priorities[0].itemIds, ["v1-F1.1", "F9.9"]);
+  assert.strictEqual(retired.leader.plan.priorities[0].title, "Old");
+  same(retired.leader.details, plain(old.leader.details));
+  assert.strictEqual(retired.teacher, old.teacher);
+  same(S.leaderObservations(retired, CONTENT), [], "nothing of the old checklist is sent");
+  assert.strictEqual(S.progress(retired, CONTENT).leader.total, 0);
+  assert.strictEqual(S.retireLeader(retired, CONTENT), retired, "it happens once");
+
+  // the stamp and the moved ids survive a progress file; a file without a stamp is retired when it is opened
+  same(S.importFile(S.empty(TODAY), S.exportFile(retired, "leader"), "leader").leader, plain(retired.leader));
+  const opened = S.retireLeader(S.importFile(stamped, S.exportFile(old, "leader"), "leader"), CONTENT);
+  same(opened.leader.entries.map((e) => e.itemId), ["v1-F1.1", "F9.9"]);
+  assert.throws(() => S.importFile(stamped, JSON.stringify({ app: "agape-assessor", v: 1, who: "leader", data: { checklist: 2 } })), /damaged/);
+
+  // a later checklist: the prefix names the version the work came from
+  const next = { ...CONTENT, walkthrough: { ...CONTENT.walkthrough, meta: { ...CONTENT.walkthrough.meta, version: "2027 v3" } } };
+  const from = (checklist) => S.retireLeader({ ...current, leader: { ...current.leader, checklist } }, next).leader;
+  same([from("2027 v2"), from("pilot")].map((l) => [l.checklist, l.entries[0].itemId]), [["2027 v3", "v2-F1.1"], ["2027 v3", "old-F1.1"]]);
 });
 
 test("leaderObservations adds level and week, and honours the date range", () => {
@@ -277,18 +338,22 @@ test("weekOf counts calendar weeks from the week that holds the first day of ter
 
 test("progress counts for both parts", () => {
   let state = S.setTeacherDetail(fresh(), "level", "preschool");
-  state = S.setRating(state, "A1", { rating: 0 });
-  state = S.setRating(state, "A2", { rating: "na" });
-  state = S.setRating(state, "E1", { rating: 1 });
-  state = S.setRating(state, "E2", { rating: 2 });
-  state = S.setRating(state, "C1", { rating: 0 }); // infant item: not counted
-  state = S.setRating(state, "B1", { note: "note only" });
+  state = S.setRating(state, "P1.1", { rating: 0 });
+  state = S.setRating(state, "P1.2", { rating: "na" });
+  state = S.setRating(state, "P3.5", { rating: 1 });
+  state = S.setRating(state, "P3.6", { rating: 2 });
+  state = S.setRating(state, "P3.1", { rating: 0 }); // infant item: not counted
+  state = S.setRating(state, "P2.1", { note: "note only" });
   state = S.setLeaderDetail(state, "termStart", "2027-01-04");
   state = S.addEntry(state, { itemId: "F1.1", date: "2027-01-05", rating: 0 });
   state = S.addEntry(state, { itemId: "F1.2", date: "2027-01-06", rating: 1 });
   state = S.addEntry(state, { itemId: "F1.2", date: "2027-01-13", rating: 2 });
   const p = S.progress(state, CONTENT);
-  same(p.teacher, { total: 7, rated: 4, sections: [{ id: "A", total: 3, rated: 2 }, { id: "B", total: 2, rated: 0 }, { id: "E", total: 2, rated: 2 }], low: 2 });
+  same(p.teacher, {
+    total: 11, rated: 4, low: 2,
+    sections: [{ id: "P1", total: 3, rated: 2 }, { id: "P2", total: 2, rated: 0 }, { id: "P3", total: 2, rated: 2 },
+      ...["P4", "P5", "P6", "P7"].map((id) => ({ id, total: 1, rated: 0 }))],
+  });
   same(p.leader, { total: 3, notYet: 1, partly: 1, consistently: 1, low: 2, byWeek: { 1: 2, 2: 1 } });
   assert.strictEqual(S.progress(state, CONTENT, { from: "2027-01-10" }).leader.total, 1);
   same(S.progress(S.empty(TODAY), CONTENT).teacher, { total: 0, rated: 0, sections: [], low: 0 });
@@ -297,14 +362,14 @@ test("progress counts for both parts", () => {
 test("save and load round-trip; unreadable or wrong-shaped data gives the empty state", () => {
   const storage = fakeStorage();
   const store = loadStore(storage);
-  const state = store.setPlan(store.setRating(store.setTeacherDetail(store.empty(TODAY), "level", "early"), "D1", { rating: 1, note: "Two trays." }), "teacher", store.planFromReply(REPLY, TODAY));
+  const state = store.setPlan(store.setRating(store.setTeacherDetail(store.empty(TODAY), "level", "early"), "P3.3", { rating: 1, note: "Two trays." }), "teacher", store.planFromReply(REPLY, TODAY));
   assert.strictEqual(store.save(state), true);
   assert.ok(storage.data.has("ua_state_v1"));
   same(store.load(), plain(state));
 
   const emptyOf = (raw) => plain(loadStore(fakeStorage(raw === undefined ? {} : { ua_state_v1: raw })).load());
   const blank = { ...plain(S.empty(TODAY)), teacher: { ...plain(S.empty(TODAY).teacher), details: { ...plain(S.empty(TODAY).teacher.details), date: S.today() } } };
-  for (const raw of [undefined, "not json", "null", "[]", '{"v":2}', '{"v":1}', '{"v":1,"teacher":{"ratings":{"A1":{"rating":9}}},"leader":{}}', '{"v":1,"teacher":{},"leader":{"entries":"x"}}']) {
+  for (const raw of [undefined, "not json", "null", "[]", '{"v":2}', '{"v":1}', '{"v":1,"teacher":{"ratings":{"P1.1":{"rating":9}}},"leader":{}}', '{"v":1,"teacher":{},"leader":{"entries":"x"}}']) {
     same(emptyOf(raw), blank, `load of ${raw}`);
   }
 });
@@ -312,7 +377,7 @@ test("save and load round-trip; unreadable or wrong-shaped data gives the empty 
 test("a plan date that is not a real day is blanked: the saved work and the progress file stay readable", () => {
   const storage = fakeStorage();
   const store = loadStore(storage);
-  const good = store.setPlan(store.setRating(store.setTeacherDetail(store.empty(TODAY), "level", "early"), "D1", { rating: 1, note: "Two trays." }), "teacher", store.planFromReply(REPLY, TODAY));
+  const good = store.setPlan(store.setRating(store.setTeacherDetail(store.empty(TODAY), "level", "early"), "P3.3", { rating: 1, note: "Two trays." }), "teacher", store.planFromReply(REPLY, TODAY));
   // a year typed with five digits, as a date box without a limit lets through
   const slip = (plan) => ({ ...plan, createdOn: "soon", priorities: plan.priorities.map((p, i) => (i ? p : { ...p, actions: p.actions.map((a, j) => (j ? a : { ...a, byWhen: "20275-01-01" })) })) });
   const bad = store.updatePlan(store.updatePlan(store.addEntry(good, { itemId: "F1.1", rating: 0 }), "teacher", slip), "leader", () => slip(good.teacher.plan));
@@ -321,7 +386,7 @@ test("a plan date that is not a real day is blanked: the saved work and the prog
   expected.createdOn = "";
   expected.priorities[0].actions[0].byWhen = "";
   const loaded = store.load();
-  same(loaded.teacher.ratings, { D1: { rating: 1, note: "Two trays." } });
+  same(loaded.teacher.ratings, { "P3.3": { rating: 1, note: "Two trays." } });
   same(loaded.teacher.plan, expected);
   assert.strictEqual(loaded.teacher.plan.priorities[0].actions[1].byWhen, "2027-02-03", "the other dates are kept");
   assert.strictEqual(loaded.leader.entries.length, 1);
@@ -341,7 +406,7 @@ test("an assessment that has not been started takes today's date when it is load
   // once anything is typed, rated or planned, the date is the user's
   for (const started of [
     store.setTeacherDetail(store.empty(early), "className", "K1"), store.setTeacherDetail(store.empty(early), "level", "infant"),
-    store.setRating(store.empty(early), "A1", { note: "A note." }), store.setPlan(store.empty(early), "teacher", store.emptyPlan(early)),
+    store.setRating(store.empty(early), "P1.1", { note: "A note." }), store.setPlan(store.empty(early), "teacher", store.emptyPlan(early)),
   ]) {
     store.save(started);
     assert.strictEqual(store.load().teacher.details.date, early);

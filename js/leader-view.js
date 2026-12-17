@@ -133,7 +133,6 @@
   function workflow(meta) {
     const flow = meta.workflow || {};
     return h("details", { className: "links flow" }, el("summary", null, "How the walkthrough runs across the term"),
-      el("p", null, meta.rationale),
       PHASES.filter(([key]) => (flow[key] || []).length).flatMap(([key, title]) => [
         el("h3", null, title), h("ul", null, flow[key].map((line) => el("li", null, line))),
       ]));
@@ -148,7 +147,7 @@
     return h("section", { className: "card" },
       el("h2", null, "Term plan"),
       el("p", "week-line", weekLine(termStart)),
-      el("p", "note", "Each week has its focus areas. Record only what you saw: a few items on each walk is enough."),
+      el("p", "note", meta.note || "Each week has its focus areas. Record only what you saw: a few items on each walk is enough."),
       meta.termPlan.map((row) => weekRow(row, model)),
       noWeek ? el("p", "note", `${count(noWeek, "observation")} not counted in a week: the date is outside the ten weeks, or the first day of term is not set.`) : null,
       workflow(meta));
@@ -266,19 +265,29 @@
     if (!entries.length) return null;
     return h("details", { className: "links retired", open: ui.retiredOpen, ontoggle: (e) => setUi({ retiredOpen: e.target.open }) },
       h("summary", { "data-fid": "retired" }, `${count(entries.length, "observation")} of items no longer in the checklist`),
-      el("p", "note", "These were recorded against items that are not in the checklist now. They stay in the Word report until you remove them."),
+      el("p", "note", "These were recorded against items that are not in the checklist now, or against an earlier version of it. They stay in the Word report until you remove them. They are not counted in the term plan or sent to the AI."),
       h("ul", { className: "obs-list" }, entries.map((entry, i) => entryRow(entry, i + 1, null, content))));
   }
 
+  // The principles of the teachers' tool that hold the items a leader item links to, by number and name: the
+  // teachers' item numbers differ from level to level, so they are not shown here.
+  function edaPrinciples(content, ids) {
+    return content.eda.sections.map((section, i) => ({ section, no: i + 1 }))
+      .filter(({ section }) => section.items.some((item) => ids.includes(item.id)))
+      .map(({ section, no }) => `Principle ${no} (${UA.tx(section.title, "en")})`);
+  }
+
   function itemCard(item, content) {
+    const { meta } = content.walkthrough;
     const entries = entriesOf(item.id);
     const form = ui.form && ui.form.itemId === item.id ? ui.form : null;
     const row = (entry, i) => (form && form.entryId === entry.id ? h("li", { className: "obs" }, obsForm(item, content)) : entryRow(entry, i + 1, item, content));
     return h("article", { className: `item-card${entries.length ? " is-rated" : ""}`, "data-item": item.id },
       h("div", { className: "item-head" }, el("span", "strand-code", item.id), el("p", "item-text", item.text)),
-      h("div", { className: "look-for" }, el("p", "look-label", t("lookFor")),
-        h("ul", null, (item.lookFor || []).map((line) => el("li", null, line)))),
-      UA.linksTo(item, content.labels, "en", { extra: [["Teachers' EDA", item.edaLink || []]] }),
+      (item.lookFor || []).length
+        ? h("div", { className: "look-for" }, el("p", "look-label", meta.lookForLabel || t("lookFor")), h("ul", null, item.lookFor.map((line) => el("li", null, line))))
+        : null,
+      UA.linksTo(item, content.labels, "en", { summary: meta.linksLabel, extra: [["Teachers' EDA", edaPrinciples(content, item.edaLink || [])]] }),
       entries.length ? h("ul", { className: "obs-list" }, entries.map(row)) : null,
       form && !form.entryId
         ? obsForm(item, content)

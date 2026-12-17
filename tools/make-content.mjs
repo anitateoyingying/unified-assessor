@@ -12,6 +12,7 @@ const SAMPLE = fileURLToPath(new URL("../tests/fixtures/content.sample.json", im
 const FILES = { eda: "eda2027.json", walkthrough: "walkthrough2027.json", labels: "labels.json" };
 const LEVELS = ["infant", "early", "preschool"];
 const TAG_GROUPS = ["beeCurious", "agape", "quality", "design", "leg"];
+const MAX_ITEMS_PER_LEVEL = 9; // of one principle: the AI may return the number "3.4" as 3.4, and 3.10 would read as 3.1
 const WORKFLOW = ["beforeTerm", "daily", "weekly", "midTerm", "endOfTerm"];
 
 function fail(message) {
@@ -50,7 +51,8 @@ function checkItem(item, where, text, labels) {
   object(item, where);
   plain(item.id, `${where}.id`);
   text(item.text, `${where}.text`);
-  each(item.lookFor, `${where}.lookFor`, text, 1);
+  each(item.lookFor, `${where}.lookFor`, text);
+  if (item.checklist !== undefined) each(item.checklist, `${where}.checklist`, text, 1);
   levels(item.levels, `${where}.levels`);
   object(item.tags, `${where}.tags`);
   for (const group of TAG_GROUPS) {
@@ -61,12 +63,10 @@ function checkItem(item, where, text, labels) {
 }
 
 // A section or a focus area: the shared fields, then its items. Returns nothing; throws on the first problem.
-function checkGroup(group, where, text, kinds, labels) {
+function checkGroup(group, where, text, labels) {
   object(group, where);
   plain(group.id, `${where}.id`);
-  oneOf(kinds)(group.kind, `${where}.kind`);
   text(group.title, `${where}.title`);
-  text(group.intent, `${where}.intent`);
   each(group.items, `${where}.items`, (item, at) => checkItem(item, at, text, labels), 1);
 }
 
@@ -92,10 +92,17 @@ function checkEda(eda, labels, file) {
   checkScale(meta.scale, `${file}: meta.scale`, both);
   object(meta.howToUse, `${file}: meta.howToUse`);
   for (const mode of ["self", "peer", "after"]) each(meta.howToUse[mode], `${file}: meta.howToUse.${mode}`, both, 1);
-  both(meta.principlesNote, `${file}: meta.principlesNote`);
+  both(meta.principlesTitle, `${file}: meta.principlesTitle`);
+  both(meta.linksLabel, `${file}: meta.linksLabel`);
+  const principles = Object.keys(labels.design).filter((id) => id !== "_");
   each(eda.sections, `${file}: sections`, (section, at) => {
-    checkGroup(section, at, both, ["core", "spaces"], labels);
+    checkGroup(section, at, both, labels);
+    oneOf(principles)(section.design, `${at}.design`);
+    both(section.overview, `${at}.overview`);
     levels(section.levels, `${at}.levels`);
+    for (const level of LEVELS) {
+      need(section.items.filter((item) => item.levels.includes(level)).length <= MAX_ITEMS_PER_LEVEL, `${at}.items`, `at most ${MAX_ITEMS_PER_LEVEL} items for the ${level} level`);
+    }
   }, 1);
   unique(eda.sections.map((section) => section.id), `${file}: sections`);
   return unique(eda.sections.flatMap((section) => section.items.map((item) => item.id)), `${file}: items`);
@@ -105,12 +112,15 @@ function checkWalkthrough(walkthrough, labels, edaIds, file) {
   object(walkthrough, file);
   object(walkthrough.meta, `${file}: meta`);
   const { meta } = walkthrough;
-  for (const key of ["title", "version", "purpose", "rationale"]) plain(meta[key], `${file}: meta.${key}`);
+  for (const key of ["title", "version", "purpose", "note", "lookForLabel", "linksLabel", "evidenceLabel", "summaryTitle"]) plain(meta[key], `${file}: meta.${key}`);
+  for (const key of ["summaryColumns", "signOff"]) each(meta[key], `${file}: meta.${key}`, plain, 1);
   checkScale(meta.scale, `${file}: meta.scale`, plain);
   object(meta.workflow, `${file}: meta.workflow`);
   for (const stage of WORKFLOW) each(meta.workflow[stage], `${file}: meta.workflow.${stage}`, plain, 1);
   each(walkthrough.focusAreas, `${file}: focusAreas`, (area, at) => {
-    checkGroup(area, at, plain, ["structural", "process"], labels);
+    checkGroup(area, at, plain, labels);
+    plain(area.intent, `${at}.intent`);
+    oneOf(["structural", "process"])(area.kind, `${at}.kind`);
     plain(area.when, `${at}.when`);
     area.items.forEach((item, i) => each(item.edaLink, `${at}.items[${i}].edaLink`, oneOf(edaIds)));
   }, 1);

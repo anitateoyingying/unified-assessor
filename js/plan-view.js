@@ -3,7 +3,9 @@
 // Shared plan editor (window.UAPlan) for the teacher's next steps and the leader's strategies.
 //   UAPlan.render(root, { who, plan, itemsById, lang, onChange(plan), onAsk() })
 // - plan: a Plan (contract section 3) or null. With null the editor offers to start an empty plan.
-// - itemsById: { [itemId]: item } for the linked-item chips (item.text is a string or {en, zh}).
+// - itemsById: { [itemId]: item } for the linked-item chips (item.text is a string or {en, zh}). An item with a
+//   `no` (the teachers' items) is shown by that number, never by its id; a teacher's plan shows no chip for an id
+//   that is not in itemsById (an item of an earlier checklist). The ids in the plan are left as they are.
 // - onChange(plan) is called with a new Plan on every edit; the caller only has to save it
 //   (UAApp.setState(next, { quiet: true })). The editor redraws itself when rows are added or removed, so the
 //   caller must not re-render on text edits: that would take the caret away while someone is typing.
@@ -46,13 +48,16 @@
 
     const longDate = (date) => new Date(`${date}T00:00:00`).toLocaleDateString(lang === "zh" ? "zh-SG" : "en-SG", { day: "numeric", month: "long", year: "numeric" });
     const itemText = (id) => (itemsById[id] ? UA.tx(itemsById[id].text, lang) : "");
-    const idChip = (id) => h("span", { className: "chip id-chip", title: itemText(id) || null }, id);
+    const shownAs = (id) => (itemsById[id] && itemsById[id].no) || id;
+    const shown = (itemIds) => (who === "teacher" ? itemIds.filter((id) => itemsById[id]) : itemIds);
+    const idChip = (id) => h("span", { className: "chip id-chip", title: itemText(id) || null }, shownAs(id));
 
-    function linkedItems(itemIds) {
+    function linkedItems(allIds) {
+      const itemIds = shown(allIds);
       if (!itemIds.length) return null;
       return h("details", { className: "linked" },
         h("summary", null, el("span", "linked-label", t("pItems")), itemIds.map(idChip)),
-        h("ul", null, itemIds.map((id) => h("li", null, el("strong", null, id), ` ${itemText(id)}`))));
+        h("ul", null, itemIds.map((id) => h("li", null, el("strong", null, shownAs(id)), ` ${itemText(id)}`))));
     }
 
     function strengthRow(strength, index) {
@@ -64,7 +69,7 @@
             "data-fid": fid(strength.id, "text"),
             oninput: (e) => commit({ ...plan, strengths: patchIn(plan.strengths, strength.id, { text: e.target.value }) }),
           }),
-          strength.itemIds.length ? h("div", { className: "chip-row" }, strength.itemIds.map(idChip)) : null),
+          shown(strength.itemIds).length ? h("div", { className: "chip-row" }, shown(strength.itemIds).map(idChip)) : null),
         h("button", {
           type: "button", className: "ghost-btn mini-btn", "aria-label": t("removeStrength", { n }),
           onclick: () => commit({ ...plan, strengths: without(plan.strengths, strength.id) }, fid("add-strength")),

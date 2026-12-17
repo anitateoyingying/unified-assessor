@@ -51,7 +51,7 @@ const EDITED = {
 
 const provider = { busy: false, calls: [] }; // the stand-in AI provider behind the function
 const realFetch = globalThis.fetch;
-let server, browser, origin, handler, CONTENT, RATING;
+let server, browser, origin, handler, CONTENT, RATING, NO;
 
 // ===== dates =====
 const pad = (n) => String(n).padStart(2, "0");
@@ -113,6 +113,9 @@ before(async () => {
     execFileSync(process.execPath, [path.join(ROOT, "tools/make-content.mjs"), "--sample"], { stdio: "pipe" });
   }
   ({ CONTENT } = await import(pathToFileURL(path.join(FUNCTION_DIR, "content.ts")).href));
+  // the numbers teachers see for the items of LEVEL, by item id: what the page shows and the model is given
+  const { edaNumbers } = await import(pathToFileURL(path.join(FUNCTION_DIR, "logic.ts")).href);
+  NO = Object.fromEntries(edaNumbers(CONTENT, LEVEL));
   RATING = new Map([CONTENT.eda, CONTENT.walkthrough].flatMap((tool) => tool.meta.scale)
     .map((point) => [typeof point.label === "string" ? point.label : point.label.en, point.value]));
   globalThis.fetch = fakeProvider;
@@ -178,7 +181,7 @@ const fid = (id) => `[data-fid="${id}"]`;
 const value = (page, id) => page.inputValue(fid(id));
 const analyses = (net) => net.api.filter((call) => call.body.action === "analyse");
 const savedPart = (page, who) => page.evaluate((part) => JSON.parse(JSON.stringify(window.UAApp.state()[part])), who);
-const isSafety = (item) => item.tags.quality.includes("ops-hygiene-safety-supervision") || item.tags.leg.includes("safety");
+const isSafety = (item) => item.urgent === true || item.tags.leg.includes("safety");
 const english = (text) => (typeof text === "string" ? text : text.en);
 
 async function fillAll(page, prefix, values) {
@@ -338,11 +341,13 @@ test("teacher: unlock, details, ratings and notes in two sections, analysis, an 
     }, "ratings and notes only: the N.A. item and every detail stay on the device");
     assertClean(reply);
     assert.deepEqual(reply.priorities.map((p) => [p.title, p.itemIds, p.gap]), [
-      [`Stand-in priority for ${notYet.id}`, [notYet.id], `The record says: ${NOTES.notYet}`],
-      [`Stand-in priority for ${partly.id}`, [partly.id], `The record says: ${NOTES.partly}`],
-    ], "the model was given the notes, and its slips were cleaned up");
+      [`Stand-in priority for ${NO[notYet.id]}`, [notYet.id], `The record says: ${NOTES.notYet}`],
+      [`Stand-in priority for ${NO[partly.id]}`, [partly.id], `The record says: ${NOTES.partly}`],
+    ], "the model was given the notes and the numbers the teacher sees; its item ids were read back and its slips cleaned up");
+    assert.ok(provider.calls.at(-1).sent.includes(`[${NO[notYet.id]}] `) && !provider.calls.at(-1).sent.includes(`[${notYet.id}]`), "no item id goes to the model");
     assert.equal(reply.priorities[0].actions[1].weeks, isSafety(notYet) ? 1 : 10);
-    assert.deepEqual(reply.strengths, [{ text: `Stand-in strength for ${inPlace.id}.`, itemIds: [inPlace.id] }]);
+    assert.deepEqual(reply.strengths, [{ text: `Stand-in strength for ${NO[inPlace.id]}.`, itemIds: [inPlace.id] }]);
+    assert.deepEqual(await page.locator(".plan .priority .id-chip").allTextContents(), [NO[notYet.id], NO[partly.id]]);
 
     const { plan } = await savedPart(page, "teacher");
     assert.equal(await value(page, "plan-teacher-summary"), "Stand-in summary of 3 observations.");
@@ -365,17 +370,18 @@ test("teacher: unlock, details, ratings and notes in two sections, analysis, an 
     assert.equal(report.name, `EDA 2027 - ${TEACHER.className} - ${TODAY}.docx`);
     const wanted = [
       ...Object.values(TEACHER), english(CONTENT.eda.meta.title), NOTES.notYet, NOTES.inPlace, NOTES.partly,
-      english(notYet.text), english(partly.text), "Stand-in summary of 3 observations.", `Stand-in priority for ${partly.id}`,
+      english(notYet.text), english(partly.text), "Stand-in summary of 3 observations.", `Stand-in priority for ${NO[partly.id]}`,
     ];
     for (const text of wanted) assert.ok(report.text.includes(text), `the report holds "${text}"`);
     const row = report.rows.find((text) => text.includes(EDITED.teacher.text));
     assert.ok(row && row.includes(EDITED.teacher.who) && row.includes(inReport(editedDate)), `the edited action sits with its role and date: ${row}`);
-    assert.ok(!report.text.includes(`Stand-in action for ${notYet.id}.`), "the wording that was replaced is gone");
-    const untouched = report.rows.find((text) => text.includes(`Stand-in second action for ${notYet.id}.`));
+    assert.ok(!report.text.includes(`Stand-in action for ${NO[notYet.id]}.`), "the wording that was replaced is gone");
+    const untouched = report.rows.find((text) => text.includes(`Stand-in second action for ${NO[notYet.id]}.`));
     const itsDate = inReport(addDays(TODAY, 7 * reply.priorities[0].actions[1].weeks));
     assert.ok(untouched.includes("Level head") && untouched.includes(itsDate), "an action left alone keeps the date worked out from its weeks");
-    const record = [notYet.id, labels[0], NOTES.notYet];
+    const record = [NO[notYet.id], labels[0], NOTES.notYet];
     assert.ok(report.rows.some((text) => record.every((part) => text.includes(part))), "the record shows the rating beside the note");
+    for (const item of [notYet, inPlace, partly]) assert.ok(!report.text.includes(item.id), `the report shows the number of ${item.id}, not the id`);
   });
 
   await t.test("nothing unexpected: no console errors, no request to anywhere else", async () => {

@@ -8,8 +8,9 @@ export type Level = "infant" | "early" | "preschool";
 export type Rating = 0 | 1 | 2;
 type Text = string | { en: string; zh?: string };
 
-export interface Item { id: string; text: Text; lookFor: Text[]; tags: Record<string, string[]>; urgent?: boolean }
-export interface Group { id: string; title: Text; intent: Text; items: Item[] }
+export interface Item { id: string; text: Text; lookFor: Text[]; checklist?: Text[]; levels?: Level[]; tags: Record<string, string[]>; urgent?: boolean }
+// A principle of the teachers' tool carries an overview, a focus area of the leaders' tool an intent.
+export interface Group { id: string; title: Text; overview?: Text; intent?: Text; items: Item[] }
 type Scale = { value: number; label: Text; desc: Text }[];
 export interface Content {
   eda: { meta: { scale: Scale }; sections: Group[] };
@@ -39,6 +40,19 @@ const isLow = (o: Observation): boolean => o.rating < 2;
 // Gaps to close within one week: items the content marks "urgent", and items tagged with the safety guideline.
 // The hygiene-safety-supervision marker alone does not count (a peeling display carries it too).
 const isSafety = (item: Item): boolean => item.urgent === true || !!item.tags?.leg?.includes("safety");
+
+/**
+ * The numbers teachers see for the items of their level, by item id: "<principle number>.<position among the
+ * level's items of that principle>", as in the printed tool (the id P3.6 can be "3.4"). js/store.js has the same
+ * rule for the page. The model is given these numbers in place of the ids of the teachers' tool, so a number it
+ * writes in a sentence is one the teacher knows; its itemIds are read back through the same table.
+ */
+export function edaNumbers(content: Content, level: Level): Map<string, string> {
+  return new Map(content.eda.sections.flatMap((section, s) =>
+    section.items.filter((item) => !item.levels || item.levels.includes(level)).map((item, i): [string, string] => [item.id, `${s + 1}.${i + 1}`])));
+}
+const numbersFor = (request: AnalyseRequest, content: Content): Map<string, string> =>
+  request.tool === "eda" && request.level ? edaNumbers(content, request.level) : new Map();
 
 // ---------------------------------------------------------------------------------------------------------------
 // Password
@@ -97,7 +111,10 @@ function parseAnalyseRequest(body: unknown, content: Content): AnalyseRequest {
   if (!Array.isArray(body.observations)) return fail("Observations must be a list.");
   const count = body.observations.length;
   if (count < 1 || count > LIMITS.observations) fail(`Send 1 to ${LIMITS.observations} observations in one request (got ${count}).`);
-  const known = new Set(groupsOf(content, tool).flatMap((g) => g.items).map((item) => item.id));
+  // the teachers' tool: only the items of the classroom's level
+  const known = tool === "eda" && level
+    ? new Set(edaNumbers(content, level).keys())
+    : new Set(groupsOf(content, tool).flatMap((g) => g.items).map((item) => item.id));
   const observations = body.observations.map((raw, i) => parseObservation(raw, i + 1, tool, known));
   const ids = observations.map((o) => o.itemId);
   const repeated = ids.find((id, i) => ids.indexOf(id) !== i);
@@ -205,7 +222,7 @@ JSON only, no markdown, in exactly this shape:
 - strengths: 0 to 4. What is consistently in place and worth keeping, stated as a plain fact in one sentence (30 words at most). Take them from items rated Consistently or from what a note says is working, and add nothing to it: where there is a note, keep to its facts and numbers; where there is none, say only what the item says is in place. Use [] when the record shows none.
 - priorities: 1 to 3, the most urgent first.
   - title: what the priority is about, in 10 words at most, without a full stop.
-  - itemIds: the ids of the low-rated items the priority covers, copied from the square brackets.
+  - itemIds: the ids of the low-rated items the priority covers, copied from the square brackets as text in double quotes ("3.4" or "F2.1", never a bare number).
   - gap: what was observed, in the observer's own terms, in 1 to 3 sentences (55 words at most).
   - why: why it matters for the children, in 1 or 2 plain sentences (40 words at most). Name one principle or marker from the items' "Links to" line, two at most, inside the sentence, and word each one differently ("Children can only choose a tray they can reach, which is what Enabling Environment asks of the room." / "A teacher who cannot see the corner cannot supervise it: this is the Safety guideline."). Never copy the "Links to" line, never list its groups, never write "Links to" or "|".
   - actions: 1 to 3. "text" is 1 or 2 sentences (45 words at most). "who" is a role. "weeks" follows BY WHEN.
@@ -259,11 +276,12 @@ function tagNames(item: Item, labels: Content["labels"], lang: Lang): string {
   }).join(" | ");
 }
 
-function itemBrief(item: Item, seen: Observation[], request: AnalyseRequest, labels: Content["labels"]): string {
+function itemBrief(item: Item, key: string, seen: Observation[], request: AnalyseRequest, labels: Content["labels"]): string {
   const { lang, tool } = request;
   return [
-    `[${item.id}] ${tr(item.text, lang)}`,
-    ...item.lookFor.map((text) => `  Look for: ${tr(text, lang)}`),
+    `[${key}] ${tr(item.text, lang)}`,
+    ...(item.checklist ?? []).map((text) => `  Covers: ${tr(text, lang)}`),
+    ...(item.lookFor ?? []).map((text) => `  Look for: ${tr(text, lang)}`),
     `  Links to: ${tagNames(item, labels, lang)}`,
     ...(isSafety(item) ? ["  SAFETY: a safety and supervision item. If it is a gap, weeks is 1."] : []),
     ...(tool === "walkthrough" ? [`  Observed ${seen.length} time${seen.length === 1 ? "" : "s"}: ${tally(seen)}.`] : []),
@@ -272,9 +290,9 @@ function itemBrief(item: Item, seen: Observation[], request: AnalyseRequest, lab
 
 // One line per observation: "[id] rating | level | week | note". A line break inside a note is printed as a space,
 // so the observer's text can never start a line of its own (and so cannot imitate an id or the END line).
-function observationLine(o: Observation, rating: (r: number) => string, labels: Content["labels"]): string {
+function observationLine(o: Observation, key: string, rating: (r: number) => string, labels: Content["labels"]): string {
   return [
-    `[${o.itemId}] ${rating(o.rating)}`,
+    `[${key}] ${rating(o.rating)}`,
     ...(o.level ? [tr(labels.levels?.[o.level], "en") || o.level] : []),
     ...(o.week ? [`week ${o.week}`] : []),
     o.note ? `note: ${o.note.replace(LINE_BREAKS, " ")}` : "no note",
@@ -294,7 +312,8 @@ function headline(request: AnalyseRequest, labels: Content["labels"], items: num
 /**
  * Builds the two halves of the prompt. `system` holds what we trust and write ourselves (role, context, rules,
  * voice). `user` holds the catalogue for the observed items only, then the observations inside a fence whose token
- * is new for every request, so text inside a note cannot close it.
+ * is new for every request, so text inside a note cannot close it. The teachers' items and principles go in under
+ * the numbers the teacher sees (edaNumbers), never under their ids.
  */
 export function buildPrompt(request: AnalyseRequest, content: Content): { system: string; user: string } {
   const { tool, lang, observations } = request;
@@ -303,15 +322,17 @@ export function buildPrompt(request: AnalyseRequest, content: Content): { system
   const label = (rating: number): string => tr(scale.find((s) => s.value === rating)?.label, lang) || RATING_NAMES[rating];
   const named = (rating: number): string => (label(rating) === RATING_NAMES[rating] ? label(rating) : `${label(rating)} (${RATING_NAMES[rating]})`);
   const seen = (item: Item): Observation[] => observations.filter((o) => o.itemId === item.id);
+  const numbers = numbersFor(request, content);
+  const key = (id: string): string => numbers.get(id) ?? id;
   const groups = groupsOf(content, tool)
-    .map((group) => ({ group, items: group.items.filter((item) => seen(item).length > 0) }))
+    .map((group, i) => ({ group, no: tool === "eda" ? `${i + 1}` : group.id, items: group.items.filter((item) => seen(item).length > 0) }))
     .filter(({ items }) => items.length > 0);
-  const catalogue = groups.map(({ group, items }) => [
-    `## ${group.id}. ${tr(group.title, lang)}`,
-    `Intent: ${tr(group.intent, lang)}`,
-    ...items.map((item) => itemBrief(item, seen(item), request, labels)),
+  const catalogue = groups.map(({ group, no, items }) => [
+    `## ${no}. ${tr(group.title, lang)}`,
+    group.overview ? `Overview: ${tr(group.overview, lang)}` : `Intent: ${tr(group.intent, lang)}`,
+    ...items.map((item) => itemBrief(item, key(item.id), seen(item), request, labels)),
   ].join("\n"));
-  const record = groups.flatMap(({ items }) => items).flatMap(seen).map((o) => observationLine(o, label, labels));
+  const record = groups.flatMap(({ items }) => items).flatMap(seen).map((o) => observationLine(o, key(o.itemId), label, labels));
   const fence = crypto.randomUUID().slice(0, 8);
   const system = [INTRO[tool], CONTEXT, RULES[tool], EVIDENCE, voice(tool), ...(lang === "zh" ? [CHINESE] : [])].join("\n\n");
   const user = [
@@ -385,10 +406,17 @@ const clean = (v: unknown, max: number): string => clip(stripMarkdown(str(v)), m
 const listOf = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 const present = <T>(v: T | null): v is T => v !== null;
 
-// The ids the model gave that are allowed here, without repeats. A model may copy the square brackets with the id.
-function idsIn(raw: unknown, allowed: Set<string>): string[] {
-  const ids = listOf(raw).map((id) => str(id).trim().replace(/^\[|\]$/g, "")).filter((id) => allowed.has(id));
-  return [...new Set(ids)];
+// What a reply's item ids are checked against. `byNumber` turns the numbers the prompt used for the teachers' items
+// back into their ids.
+type Ids = { byNumber: Map<string, string>; observed: Set<string>; low: Set<string>; safety: Set<string> };
+
+// The ids the model gave that are allowed here, without repeats. A model may copy the square brackets with the id,
+// or give a teachers' item number as a JSON number (3.4): no principle has ten items at a level (make-content.mjs
+// checks), so a number can only be one item.
+function idsIn(raw: unknown, allowed: Set<string>, byNumber: Map<string, string>): string[] {
+  const keys = listOf(raw)
+    .map((id) => (typeof id === "number" && Number.isFinite(id) ? String(id) : str(id)).trim().replace(/^\[|\]$/g, ""));
+  return [...new Set(keys.map((key) => byNumber.get(key) ?? key).filter((id) => allowed.has(id)))];
 }
 
 function sanitiseAction(raw: unknown, safety: boolean, role: string): Action | null {
@@ -400,40 +428,43 @@ function sanitiseAction(raw: unknown, safety: boolean, role: string): Action | n
 }
 
 // A priority needs a title, at least one item that was rated low in this request, and at least one action.
-function sanitisePriority(raw: unknown, low: Set<string>, safetyIds: Set<string>, role: string): Priority | null {
+function sanitisePriority(raw: unknown, ids: Ids, role: string): Priority | null {
   if (!isRecord(raw)) return null;
-  const itemIds = idsIn(raw.itemIds, low);
+  const itemIds = idsIn(raw.itemIds, ids.low, ids.byNumber);
   const title = clean(raw.title, OUT.title);
-  const safety = itemIds.some((id) => safetyIds.has(id));
+  const safety = itemIds.some((id) => ids.safety.has(id));
   const actions = listOf(raw.actions).map((a) => sanitiseAction(a, safety, role)).filter(present).slice(0, OUT.actions);
   if (!title || itemIds.length === 0 || actions.length === 0) return null;
   return { title, itemIds, gap: clean(raw.gap, OUT.gap), why: clean(raw.why, OUT.why), actions };
 }
 
-function sanitiseStrength(raw: unknown, observed: Set<string>): Analysis["strengths"][number] | null {
+function sanitiseStrength(raw: unknown, ids: Ids): Analysis["strengths"][number] | null {
   const text = isRecord(raw) ? clean(raw.text, OUT.strength) : "";
-  return isRecord(raw) && text ? { text, itemIds: idsIn(raw.itemIds, observed) } : null;
+  return isRecord(raw) && text ? { text, itemIds: idsIn(raw.itemIds, ids.observed, ids.byNumber) } : null;
 }
 
 const DEFAULT_ROLE = { eda: { en: "Class teacher", zh: "班级教师" }, walkthrough: { en: "Centre leader", zh: "园长" } };
 
 /**
  * Turns whatever the model returned into the contract's response: lengths, counts and the 1 to 10 range of weeks
- * enforced, markdown removed, ids limited to this request's items, and weeks forced to 1 for a priority that covers
- * a safety or supervision gap. Returns null when no valid priority is left, so the caller tries the next model.
+ * enforced, markdown removed, ids limited to this request's items (the teachers' numbers turned back into ids), and
+ * weeks forced to 1 for a priority that covers a safety or supervision gap. Returns null when no valid priority is left, so the caller tries the next model.
  */
 export function sanitiseReply(modelJson: unknown, request: AnalyseRequest, content: Content): Analysis | null {
   const root = Array.isArray(modelJson) ? modelJson.find(isRecord) : modelJson;
   if (!isRecord(root)) return null;
-  const observed = new Set(request.observations.map((o) => o.itemId));
-  const low = new Set(request.observations.filter(isLow).map((o) => o.itemId));
-  const safetyIds = new Set(groupsOf(content, request.tool).flatMap((g) => g.items).filter(isSafety).map((item) => item.id));
+  const ids: Ids = {
+    byNumber: new Map([...numbersFor(request, content)].map(([id, number]) => [number, id])),
+    observed: new Set(request.observations.map((o) => o.itemId)),
+    low: new Set(request.observations.filter(isLow).map((o) => o.itemId)),
+    safety: new Set(groupsOf(content, request.tool).flatMap((g) => g.items).filter(isSafety).map((item) => item.id)),
+  };
   const role = DEFAULT_ROLE[request.tool][request.lang];
-  const priorities = listOf(root.priorities).map((p) => sanitisePriority(p, low, safetyIds, role)).filter(present).slice(0, OUT.priorities);
+  const priorities = listOf(root.priorities).map((p) => sanitisePriority(p, ids, role)).filter(present).slice(0, OUT.priorities);
   if (priorities.length === 0) return null;
   return {
     summary: clean(root.summary, OUT.summary),
-    strengths: listOf(root.strengths).map((s) => sanitiseStrength(s, observed)).filter(present).slice(0, OUT.strengths),
+    strengths: listOf(root.strengths).map((s) => sanitiseStrength(s, ids)).filter(present).slice(0, OUT.strengths),
     priorities,
   };
 }

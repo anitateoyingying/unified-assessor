@@ -85,10 +85,14 @@
     setTimeout(() => banner.remove(), ERROR_SHOW_MS);
   }
 
+  // Work recorded against another version of the leaders' checklist is set apart (Store.retireLeader) every time
+  // the state is taken in, so a new walkthrough or an opened progress file also carries this checklist's stamp.
+  const current = (next) => (content ? Store.retireLeader(next, content) : next);
+
   /** Saves the new state. opts.quiet: do not re-render (text being typed); other opts go to refresh. */
   UA.setState = function setState(next, opts = {}) {
-    state = next;
-    const saved = Store.save(next);
+    state = current(next);
+    const saved = Store.save(state);
     if (!saved && !saveFailed) globalError("Your changes could not be saved on this device. Save a progress file to keep your work.");
     saveFailed = !saved;
     if (!opts.quiet) UA.refresh(opts);
@@ -231,6 +235,8 @@
     if (status === 401) return false;
     if (status !== 200 || !isContent(data.content)) throw new Error("The service is not available right now. Please try again later.");
     content = data.content;
+    const kept = current(state);
+    if (kept !== state) UA.setState(kept, { quiet: true });
     return true;
   }
 
@@ -288,7 +294,7 @@
   // Another tab saved: take its state, so that the next edit here does not write an older copy over it.
   window.addEventListener("storage", (e) => {
     if (e.key !== null && e.key !== Store.KEY) return;
-    state = Store.load();
+    state = current(Store.load());
     UA.refresh();
   });
 

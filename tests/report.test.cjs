@@ -1,7 +1,7 @@
 "use strict";
 
-// The report builder runs in headless Chromium (vendor/docx.umd.js + js/report-docx.js); the .docx comes back as
-// bytes and is opened in Node with jszip + xmldom. The content is the fictional sample only.
+// The report builder runs in headless Chromium (vendor/docx.umd.js, js/store.js for the item numbers and
+// js/report-docx.js); the .docx comes back as bytes and is opened in Node with jszip + xmldom. The content is the fictional sample only.
 //   NODE_PATH=<testenv>/node_modules node --test tests/report.test.cjs
 
 const { test, before, after } = require("node:test");
@@ -33,6 +33,7 @@ before(async () => {
   page.on("console", (message) => pageErrors.push(`console: ${message.text()}`));
   await page.setContent("<!doctype html><title>report tests</title>");
   await page.addScriptTag({ path: path.join(ROOT, "vendor/docx.umd.js") });
+  await page.addScriptTag({ path: path.join(ROOT, "js/store.js") });
   await page.evaluate(() => { window.globalsBefore = Object.keys(window); });
   await page.addScriptTag({ path: path.join(ROOT, "js/report-docx.js") });
 });
@@ -55,12 +56,12 @@ const PLAN = {
   createdOn: "2026-12-14", model: "mock-model",
   summary: "The door and the displays work for the children.\nTwo things need attention this month.",
   strengths: [
-    { id: "s1", text: "The class name and photographs sit at the children's eye level.", itemIds: ["A1"] },
+    { id: "s1", text: "The class name and photographs sit at the children's eye level.", itemIds: ["P1.1", "SP3"] }, // SP3: an earlier checklist
     { id: "s2", text: "Teachers added this strength themselves.", itemIds: [] },
   ],
   priorities: [
     {
-      id: "p1", title: "Clear the walkway by the window", itemIds: ["B2"],
+      id: "p1", title: "Clear the walkway by the window", itemIds: ["P2.2"],
       gap: "A trolley is parked across the walkway and hides the mat from the door.",
       why: "Supervision comes first. This is Sample principle 6 in the room.",
       actions: [
@@ -69,7 +70,7 @@ const PLAN = {
       ],
     },
     {
-      id: "p2", title: "Bring materials down to the bottom two shelves", itemIds: ["A2", "A3"],
+      id: "p2", title: "Bring materials down to the bottom two shelves", itemIds: ["P1.2", "P3.6"], // P3.6 is 3.2 for preschool
       gap: "The top two shelves are above the children's reach.",
       why: "Children choose for themselves only when they can reach. This is Sample teaching principle 5.",
       actions: [{ id: "a3", text: "Swap the top trays with the storage boxes below.", who: "Class teacher", byWhen: "2027-01-11" }],
@@ -81,9 +82,9 @@ const PLAN_DATES = ["21 Dec 2026", "28 Dec 2026", "11 Jan 2027"];
 const PLAN_ZH = {
   createdOn: "2026-12-14", model: "mock-model",
   summary: "教室入口和展示区对幼儿很友好。",
-  strengths: [{ id: "s1", text: "班级名称和照片在幼儿视线高度。", itemIds: ["A1"] }],
+  strengths: [{ id: "s1", text: "班级名称和照片在幼儿视线高度。", itemIds: ["P1.1"] }],
   priorities: [{
-    id: "p1", title: "清理窗边通道", itemIds: ["B2"],
+    id: "p1", title: "清理窗边通道", itemIds: ["P2.2"],
     gap: "推车停在通道上，从门口看不到地垫。",
     why: "看护安全最重要。",
     actions: [{ id: "a1", text: "把推车移到储藏室。", who: "两位班级教师", byWhen: "2026-12-21" }],
@@ -91,13 +92,13 @@ const PLAN_ZH = {
 };
 
 const RATINGS = {
-  A1: { rating: 2, note: "" },
-  A2: { rating: 0, note: "Top two shelves are above the children's reach." },
-  A3: { rating: 1, note: "Half of the wall is teacher-made." },
-  B1: { rating: "na", note: "The new concept starts next week." },
-  B2: { rating: 0, note: "Trolley parked across the walkway.\nMat hidden from the door." },
-  C1: { rating: 2, note: "Rated before the level was changed." }, // an infant item: not part of a preschool report
-  E1: { rating: null, note: "" },
+  "P1.1": { rating: 2, note: "" },
+  "P1.2": { rating: 0, note: "Top two shelves are above the children's reach." },
+  "P1.3": { rating: 1, note: "Half of the wall is teacher-made." },
+  "P2.1": { rating: "na", note: "The new concept starts next week." },
+  "P2.2": { rating: 0, note: "Trolley parked across the walkway.\nMat hidden from the door." },
+  "P3.1": { rating: 2, note: "Rated before the level was changed." }, // an infant item: not part of a preschool report
+  "P3.5": { rating: null, note: "" },
 };
 
 const teacherState = (lang = "en", plan = PLAN) => ({
@@ -212,15 +213,15 @@ test("teacher report in English: details, plan, full record, tallies, sign-off",
   await t.test("every priority, action, who and by-when date", () => {
     assert.ok(opened.paragraphs.includes("Analysis and next steps"));
     for (const line of PLAN.summary.split("\n")) assert.ok(opened.paragraphs.includes(line), line);
-    assert.ok(opened.paragraphs.includes(`${PLAN.strengths[0].text} (A1)`));
+    assert.ok(opened.paragraphs.includes(`${PLAN.strengths[0].text} (1.1)`));
     assert.ok(opened.paragraphs.includes(PLAN.strengths[1].text));
     const rows = tableWith(opened, PRIORITY_HEADERS[0]);
     assert.deepEqual(rows[0], PRIORITY_HEADERS);
     const [p1, p2] = PLAN.priorities;
     assert.deepEqual(rows.slice(1), [
-      [`1. ${p1.title}\nLinked items: B2`, p1.gap, p1.why, p1.actions[0].text, p1.actions[0].who, PLAN_DATES[0], ""],
+      [`1. ${p1.title}\nLinked items: 2.2`, p1.gap, p1.why, p1.actions[0].text, p1.actions[0].who, PLAN_DATES[0], ""],
       ["", "", "", p1.actions[1].text, p1.actions[1].who, PLAN_DATES[1], ""],
-      [`2. ${p2.title}\nLinked items: A2, A3`, p2.gap, p2.why, p2.actions[0].text, p2.actions[0].who, PLAN_DATES[2], ""],
+      [`2. ${p2.title}\nLinked items: 1.2, 3.2`, p2.gap, p2.why, p2.actions[0].text, p2.actions[0].who, PLAN_DATES[2], ""],
     ]);
     for (const merge of ["restart", "continue"]) { // priority, noticed and why span the two actions of the first priority
       assert.equal(opened.xml.split(`<w:vMerge w:val="${merge}"/>`).length - 1, 3, merge);
@@ -228,21 +229,28 @@ test("teacher report in English: details, plan, full record, tallies, sign-off",
   });
 
   await t.test("every rated item and note, unrated items with a dash, other levels left out", () => {
-    const [a, b, e] = tablesWith(opened, "Item");
-    assert.equal(tablesWith(opened, "Item").length, 3, "sections A, B and the preschool spaces");
+    const [a, b, e, d, , f] = tablesWith(opened, "Item");
+    assert.equal(tablesWith(opened, "Item").length, 7, "the seven principles");
+    for (const title of ["1  A welcoming room", "3  Learning spaces", "7  A place to gather"]) assert.ok(opened.paragraphs.includes(title), title);
     assert.deepEqual(a[0], ["Item", "Statement", "Rating", "What we saw"]);
     const text = (id) => CONTENT.eda.sections.flatMap((s) => s.items).find((item) => item.id === id).text.en;
     assert.deepEqual(a.slice(1, -1), [
-      ["A1", text("A1"), "Consistently", "–"],
-      ["A2", text("A2"), "Not yet", RATINGS.A2.note],
-      ["A3", text("A3"), "Partly", RATINGS.A3.note],
+      ["1.1", text("P1.1"), "Consistently", "–"],
+      ["1.2", text("P1.2"), "Not yet", RATINGS["P1.2"].note],
+      ["1.3", text("P1.3"), "Partly", RATINGS["P1.3"].note],
     ]);
     assert.deepEqual(b.slice(1, -1), [
-      ["B1", text("B1"), "N.A.", RATINGS.B1.note],
-      ["B2", text("B2"), "Not yet", RATINGS.B2.note],
+      ["2.1", text("P2.1"), "N.A.", RATINGS["P2.1"].note],
+      ["2.2", text("P2.2"), "Not yet", RATINGS["P2.2"].note],
     ]);
-    assert.deepEqual(e.slice(1, -1), [["E1", text("E1"), "–", "–"], ["E2", text("E2"), "–", "–"]]);
-    assert.ok(!opened.text.includes(RATINGS.C1.note) && !opened.text.includes(text("C1")) && !opened.text.includes(text("D1")));
+    // the numbers are the ones the teacher sees for the level: the data ids P3.5, P3.6 and P6.2
+    assert.deepEqual(e.slice(1, -1), [["3.1", text("P3.5"), "–", "–"], ["3.2", text("P3.6"), "–", "–"]]);
+    assert.deepEqual(f.slice(1, -1), [["6.1", text("P6.2"), "–", "–"]]);
+    assert.doesNotMatch(opened.text, /\bS?P\d/, "no item or principle id is printed");
+    // an item's tick-list is printed under its statement
+    const ticks = CONTENT.eda.sections[3].items[0].checklist.map((line) => line.en);
+    assert.deepEqual(d.slice(1, -1), [["4.1", [text("P4.1"), ...ticks].join("\n"), "–", "–"]]);
+    assert.ok(!opened.text.includes(RATINGS["P3.1"].note) && !opened.text.includes(text("P3.1")) && !opened.text.includes(text("P3.3")));
     assert.deepEqual(a[a.length - 1], ["Tally: Not yet 1 · Partly 1 · Consistently 1 · N.A. 0"]);
     assert.deepEqual(b[b.length - 1], ["Tally: Not yet 1 · Partly 0 · Consistently 0 · N.A. 1"]);
     assert.deepEqual(e[e.length - 1], ["Tally: Not yet 0 · Partly 0 · Consistently 0 · N.A. 0"]);
@@ -261,9 +269,10 @@ test("teacher report in Chinese: Chinese item texts and labels in both languages
   const zh = (id) => items.find((item) => item.id === id).text.zh;
   const [a, b] = tablesWith(opened, "Item 项目");
   assert.deepEqual(a[0], ["Item 项目", "Statement 评估内容", "Rating 评分", "What we saw 观察记录"]);
-  assert.deepEqual(a[1], ["A1", zh("A1"), "Consistently 持续做到", "–"]);
-  assert.deepEqual(a[2], ["A2", zh("A2"), "Not yet 尚未", RATINGS.A2.note]);
-  assert.deepEqual(b[1].slice(0, 3), ["B1", zh("B1"), "N.A. 不适用"]);
+  assert.deepEqual(a[1], ["1.1", zh("P1.1"), "Consistently 持续做到", "–"]);
+  assert.deepEqual(a[2], ["1.2", zh("P1.2"), "Not yet 尚未", RATINGS["P1.2"].note]);
+  assert.deepEqual(b[1].slice(0, 3), ["2.1", zh("P2.1"), "N.A. 不适用"]);
+  assert.ok(opened.text.includes(CONTENT.eda.sections[3].items[0].checklist[0].zh) && !opened.text.includes(CONTENT.eda.sections[3].items[0].checklist[0].en));
   assert.deepEqual(a[a.length - 1], ["Tally 小计: Not yet 尚未 1 · Partly 部分做到 1 · Consistently 持续做到 1 · N.A. 不适用 0"]);
   assert.ok(!opened.text.includes(items[0].text.en), "statements are in the report language only");
   for (const section of CONTENT.eda.sections.filter((s) => s.levels.includes("preschool"))) assert.ok(opened.text.includes(section.title.zh));
@@ -271,8 +280,8 @@ test("teacher report in Chinese: Chinese item texts and labels in both languages
   const priorities = tableWith(opened, "Priority and linked items 优先事项及相关项目");
   assert.deepEqual(priorities[0].slice(1), ["What we noticed 我们观察到的情况", "Why it matters 重要原因", "Actions 行动", "Who 负责人", "By when 完成日期", "Reviewed on 检讨日期"]);
   const [p1] = PLAN_ZH.priorities;
-  assert.deepEqual(priorities[1], [`1. ${p1.title}\nLinked items 相关项目: B2`, p1.gap, p1.why, p1.actions[0].text, p1.actions[0].who, "21 Dec 2026", ""]);
-  assert.ok(opened.paragraphs.includes(PLAN_ZH.summary) && opened.paragraphs.includes(`${PLAN_ZH.strengths[0].text} (A1)`));
+  assert.deepEqual(priorities[1], [`1. ${p1.title}\nLinked items 相关项目: 2.2`, p1.gap, p1.why, p1.actions[0].text, p1.actions[0].who, "21 Dec 2026", ""]);
+  assert.ok(opened.paragraphs.includes(PLAN_ZH.summary) && opened.paragraphs.includes(`${PLAN_ZH.strengths[0].text} (1.1)`));
   for (const label of ["Analysis and next steps 分析与跟进事项", "Summary 总结", "What is strong 做得好的方面", "Full record 完整记录", "Sign-off 签署"]) {
     assert.ok(opened.paragraphs.includes(label), label);
   }
@@ -328,7 +337,12 @@ test("leader report: strategies, observations by focus area, summary table", asy
     [RETIRED, "1", "1", "0", "0"],
     ["Total", "5", "3", "1", "1"],
   ]);
-  assert.deepEqual(opened.tables[opened.tables.length - 1][0].map((cell) => cell.trim()), ["Centre leader", "Discussed with", "Date discussed"]);
+  // the sign-off lines are the content's; without any, the report has its own
+  assert.deepEqual(opened.tables[opened.tables.length - 1][0].map((cell) => cell.trim()), CONTENT.walkthrough.meta.signOff);
+  const plain = structuredClone(CONTENT);
+  delete plain.walkthrough.meta.signOff;
+  const own = await report("leader", { ...snapshot(leaderState()), content: plain });
+  assert.deepEqual(own.tables[own.tables.length - 1][0].map((cell) => cell.trim()), ["Centre leader", "Discussed with", "Date discussed"]);
   assert.ok(!/[一-鿿]/.test(opened.text), "no Chinese in the leaders' report");
   assert.deepEqual(pageErrors, []);
 });
@@ -363,20 +377,20 @@ test("typed text is written as text: markup, control characters, blank fields", 
   const state = {
     ...teacherState(),
     details: { ...teacherState().details, centre: hostile },
-    ratings: { A1: { rating: 1, note: hostile } },
+    ratings: { "P1.1": { rating: 1, note: hostile } },
     plan: {
       createdOn: "", model: "", summary: hostile, strengths: [{ id: "s", text: "", itemIds: [] }],
       priorities: [{ id: "p", title: "", itemIds: [], gap: "", why: "", actions: [] },
-        { id: "q", title: hostile, itemIds: ["A1"], gap: hostile, why: hostile, actions: [{ id: "a", text: hostile, who: "", byWhen: "not a date" }] }],
+        { id: "q", title: hostile, itemIds: ["P1.1"], gap: hostile, why: hostile, actions: [{ id: "a", text: hostile, who: "", byWhen: "not a date" }] }],
     },
   };
   const opened = await report("teacher", snapshot(state));
   const shown = "Shelf <b>A</b> & \"B\" ]]> </w:t>";
-  assert.equal(rowOf(tableWith(opened, "Item"), "A1")[3], shown);
+  assert.equal(rowOf(tableWith(opened, "Item"), "1.1")[3], shown);
   assert.equal(opened.tables[0][0][1], shown);
   const rows = tableWith(opened, PRIORITY_HEADERS[0]);
   assert.deepEqual(rows[1], ["1. –", "–", "–", "–", "–", "–", ""], "a priority with nothing filled in still has its row");
-  assert.deepEqual(rows[2], [`2. ${shown}\nLinked items: A1`, shown, shown, shown, "–", "not a date", ""]);
+  assert.deepEqual(rows[2], [`2. ${shown}\nLinked items: 1.1`, shown, shown, shown, "–", "not a date", ""]);
   assert.deepEqual(pageErrors, []);
 });
 

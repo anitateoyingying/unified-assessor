@@ -94,11 +94,12 @@
 
   /**
    * The "Links to" disclosure of an item: the names of its tags by group, then the national references.
-   * @param {{summary?: string, national?: string, extra?: Array<[string, string[]]>}} [opts] labels in the
-   *        view's language and extra rows, e.g. [["Teachers' EDA", ["A1", "B2"]]]
+   * @param {{summary?: string, national?: string, groups?: string[], extra?: Array<[string, string[]]>}} [opts]
+   *        labels in the view's language, the tag groups to show (all of them when left out) and extra rows,
+   *        e.g. [["Teachers' EDA", ["Principle 3 (Title)"]]]
    */
   UA.linksTo = function linksTo(item, labels, lang, opts = {}) {
-    const groups = TAG_GROUPS.map((group) => [
+    const groups = TAG_GROUPS.filter((group) => !opts.groups || opts.groups.includes(group)).map((group) => [
       UA.tx((labels[group] || {})._, lang) || group,
       ((item.tags || {})[group] || []).map((id) => tagName((labels[group] || {})[id], id, lang)),
     ]);

@@ -81,7 +81,8 @@ const ENTRIES = [
   entry("F2.1", 1, { date: "", note: "Display is from last term." }),
 ];
 /** A saved state as the app would have left it in this browser. */
-const savedState = (entries = [], details = DETAILS) => ({ v: 1, teacher: {}, leader: { details, entries, plan: null } });
+const VERSION = CONTENT.walkthrough.meta.version;
+const savedState = (entries = [], details = DETAILS) => ({ v: 1, teacher: {}, leader: { checklist: VERSION, details, entries, plan: null } });
 
 /**
  * opts.state: put in the browser's storage before the app starts (first load only, so reloads keep later work);
@@ -185,6 +186,7 @@ test("details save at once; the first day of term sets the week; the term plan s
   await flow.locator("summary", { hasText: "How the walkthrough runs across the term" }).click();
   assert.deepStrictEqual(await texts(page, "details.flow h3"), ["Before the term", "Every day", "Every week", "Mid-term", "End of term"]);
   assert.match(await flow.textContent(), /Sample daily step two\./);
+  assert.ok((await texts(page, ".lv .card > .note")).includes(CONTENT.walkthrough.meta.note), "the content's own note on how to record");
   await shot(page, "leader-term");
 
   await page.click(fid("week-3-F2"));
@@ -209,8 +211,18 @@ test("a focus area: add, list, edit and remove observations on an item; they sur
   assert.deepStrictEqual(await texts(page, ".item-card .strand-code"), ["F1.1", "F1.2"]);
   const card = page.locator('.item-card[data-item="F1.1"]');
   assert.strictEqual(await card.locator(".look-for li").count(), 2);
+  // the headings are the content's; the link to the teachers' tool names its principle, not an item id
+  assert.strictEqual(await card.locator(".look-label").textContent(), CONTENT.walkthrough.meta.lookForLabel);
+  assert.strictEqual(await card.locator("details.links summary").textContent(), CONTENT.walkthrough.meta.linksLabel);
   await card.locator("details.links summary").click();
-  assert.match(await card.locator("details.links dl").textContent(), /BEE Curious.*Sample principle 5.*Teachers' EDA.*A1/s);
+  assert.match(await card.locator("details.links dl").textContent(), /BEE Curious.*Sample principle 5.*Teachers' EDAPrinciple 1 \(A welcoming room\)$/s);
+  await page.click(fid("area-F2"));
+  assert.match(await page.locator('.item-card[data-item="F2.2"] details.links dl').textContent(), /Teachers' EDAPrinciple 2 \(A room that teaches\), Principle 3 \(Learning spaces\)$/);
+  await page.click(fid("area-F3"));
+  assert.deepStrictEqual(await page.locator(".item-card").evaluateAll((cards) => cards.map((c) => c.querySelectorAll(".look-for").length)), [1, 0, 1], "no look-for block on an item without one");
+  assert.doesNotMatch(await page.locator('.item-card[data-item="F3.1"] details.links dl').textContent(), /Teachers' EDA/);
+  assert.doesNotMatch(await page.locator(".lv").textContent(), /P\d\.\d/);
+  await page.click(fid("area-F1"));
 
   // nothing but the rating is asked for
   await page.click(fid("add-F1.1"));
@@ -479,6 +491,68 @@ test("observations of items that are no longer in the checklist are listed and c
   assert.ok(chipTop >= 0 && chipTop < 900, `the focused chip is in view (top ${chipTop})`);
   await page.keyboard.press("Enter");
   assert.deepStrictEqual(await texts(page, ".item-card .strand-code"), ["F2.1", "F2.2"], "a second Enter does not skip the focus area");
+  await closing(ctx);
+});
+
+test("work saved against an earlier checklist is set apart: not under today's items, not counted, not sent, and still in the report", async () => {
+  // as an earlier version of the app left it: no checklist stamp, entries on ids that today's checklist also uses
+  const old = [entry("F1.1", 0, { className: NAMES.k1, note: "Old checklist note." }), entry("F2.1", 1), entry("F9.9", 2)];
+  const state = savedState(old);
+  delete state.leader.checklist;
+  state.leader.plan = {
+    createdOn: TODAY, model: "", summary: "Old summary.", strengths: [],
+    priorities: [{ title: "Old priority", itemIds: ["F1.1"], gap: "G.", why: "W.", actions: [{ text: "Do it.", who: "Centre leader", byWhen: "" }] }],
+  };
+  const ctx = await newPage({ state });
+  const { page, calls } = ctx;
+  await openLeader(page, "term");
+  const kept = await saved(page);
+  assert.strictEqual(kept.checklist, VERSION);
+  assert.deepStrictEqual(kept.entries.map((e) => e.itemId), ["v1-F1.1", "v1-F2.1", "F9.9"]);
+  assert.deepStrictEqual(kept.plan.priorities[0].itemIds, ["v1-F1.1"]);
+  assert.deepStrictEqual([...new Set(await texts(page, ".week .tab-count"))], ["0 observations"], "nothing is counted in the term plan");
+
+  await step(page, "observe");
+  await page.click(fid("area-F1"));
+  assert.deepStrictEqual(await texts(page, ".section-chips .tab-count"), ["0", "0", "0"]);
+  assert.strictEqual(await page.locator('.item-card[data-item="F1.1"]').count(), 1);
+  assert.strictEqual(await page.locator('.item-card[data-item="F1.1"] .obs').count(), 0, "the old note is not under today's F1.1");
+  const retired = page.locator("details.retired");
+  assert.strictEqual(await retired.locator("summary").textContent(), "3 observations of items no longer in the checklist");
+  assert.match(await retired.textContent(), /earlier version/);
+  await retired.locator("summary").click();
+  assert.match(await retired.locator('.obs[data-entry="e1"]').textContent(), /v1-F1\.1.*Not yet.*K1 Honesty.*Old checklist note\./s);
+
+  await step(page, "plan");
+  assert.match(await page.locator(".lv").textContent(), /No observations are recorded yet/);
+  assert.strictEqual(await page.locator(fid("ask")).count(), 0);
+  assert.strictEqual(analyses(calls).length, 0);
+  const planText = await page.locator(".lv").textContent();
+  assert.ok(planText.includes("v1-F1.1"), "the old plan links to the retired key");
+  assert.ok(!planText.includes(CONTENT.walkthrough.focusAreas[0].items[0].text), "and does not show today's statement for it");
+
+  // a new observation is recorded against today's checklist and stays there after a reload
+  await step(page, "observe");
+  await page.click(fid("area-F1"));
+  await page.click(fid("add-F1.1"));
+  await fillObservation(page, { rating: 0 });
+  await page.click(fid("obs-save"));
+  await page.reload();
+  await page.waitForSelector("details.week");
+  await step(page, "observe");
+  assert.deepStrictEqual((await saved(page)).entries.map((e) => e.itemId), ["v1-F1.1", "v1-F2.1", "F9.9", "F1.1"]);
+  assert.deepStrictEqual(await texts(page, ".section-chips .tab-count"), ["1", "0", "0"]);
+
+  // a progress file from the earlier checklist is set apart when it is opened; Start a new term leaves a stamped, empty part
+  await step(page, "files");
+  const file = { app: "agape-assessor", v: 1, who: "leader", data: { details: DETAILS, entries: [entry("F3.3", 0)], plan: null } };
+  await page.setInputFiles("#lv-file", { name: "old.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(file)) });
+  await page.waitForSelector(".callout.good");
+  assert.deepStrictEqual((await saved(page)).entries.map((e) => e.itemId), ["v1-F3.3"]);
+  await page.click(fid("start-new"));
+  const cleared = await saved(page);
+  assert.deepStrictEqual([cleared.checklist, cleared.entries.length], [VERSION, 0]);
+  assert.deepStrictEqual(ctx.errors, []);
   await closing(ctx);
 });
 

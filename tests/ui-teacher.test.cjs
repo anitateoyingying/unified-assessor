@@ -135,7 +135,7 @@ async function startAssessment(page, level = "preschool", details = { className:
 }
 
 async function rate(page, itemId, value, note) {
-  const section = itemId[0];
+  const section = itemId.split(".")[0];
   if (!(await page.locator(`.item-card[data-item="${itemId}"]`).count())) await page.click(fid(`sec-${section}`));
   await page.check(fid(`rate-${itemId}-${value}`));
   if (note) await page.fill(fid(`note-${itemId}`), note);
@@ -200,48 +200,70 @@ test("the level chooses the items; ratings and notes save at once and survive a 
   await page.fill(fid("d-className"), NAMES.className);
   await page.selectOption(fid("d-level"), "infant");
   await page.click(fid("start"));
-  assert.deepStrictEqual(await texts(page, ".section-chips .tab-pill > span:first-child"), ["A", "B", "C"]);
-  assert.deepStrictEqual(await texts(page, ".item-card .strand-code"), ["A1", "A2", "A3"]);
+  assert.deepStrictEqual(await texts(page, ".section-chips .tab-pill > span:first-child"), ["1", "2", "3", "4", "5", "6", "7"]);
+  assert.deepStrictEqual(await texts(page, ".item-card .strand-code"), ["1.1", "1.2", "1.3"]);
   assert.strictEqual(await page.locator(".item-card").first().locator(".look-for li").count(), 2);
-  assert.deepStrictEqual(await texts(page, '.item-card[data-item="A1"] .rate-face'), ["Not yet", "Partly", "Consistently", "N.A."]);
+  // the principles and what each means, before the first of them; then the section's own overview
+  assert.strictEqual(await page.locator(".principles h2").textContent(), CONTENT.eda.meta.principlesTitle.en);
+  assert.strictEqual(await page.locator(".principles li").count(), 7);
+  assert.strictEqual(await page.locator(".principles li").nth(2).textContent(), "Learning spaces: Sample overview for principle 3.");
+  assert.ok(await page.locator(".principles").evaluate((n) => Boolean(n.compareDocumentPosition(document.querySelector(".section-intro")) & Node.DOCUMENT_POSITION_FOLLOWING)));
+  assert.deepStrictEqual(await texts(page, ".section-intro h2"), ["1A welcoming room"]);
+  assert.strictEqual(await page.locator(".section-intro .note").first().textContent(), "Sample overview for principle 1.");
+  assert.deepStrictEqual(await texts(page, '.item-card[data-item="P1.1"] .rate-face'), ["Not yet", "Partly", "Consistently", "N.A."]);
 
-  await rate(page, "A1", 0, "Photographs are above the children's eye level.");
-  assert.strictEqual(await page.locator(`${fid("sec-A")} .tab-count`).textContent(), "1 / 3");
-  assert.deepStrictEqual((await saved(page)).teacher.ratings, { A1: { rating: 0, note: "Photographs are above the children's eye level." } });
-  assert.strictEqual(await page.locator(fid("clear-A1")).isVisible(), true);
+  await rate(page, "P1.1", 0, "Photographs are above the children's eye level.");
+  assert.strictEqual(await page.locator(`${fid("sec-P1")} .tab-count`).textContent(), "1 / 3");
+  assert.deepStrictEqual((await saved(page)).teacher.ratings, { "P1.1": { rating: 0, note: "Photographs are above the children's eye level." } });
+  assert.strictEqual(await page.locator(fid("clear-P1.1")).isVisible(), true);
 
   // the tags are a tap away, not behind hover
-  const links = page.locator('.item-card[data-item="A1"] details.links');
+  const links = page.locator('.item-card[data-item="P1.1"] details.links');
+  assert.strictEqual(await links.locator("summary").textContent(), CONTENT.eda.meta.linksLabel.en);
   await links.locator("summary").click();
-  assert.match(await links.locator("dl").textContent(), /BEE Curious.*Sample principle 5.*Sample quality markers.*Sample marker 1 \(Sample dimension A\).*National frameworks.*NEL 2022 sample reference/s);
+  assert.match(await links.locator("dl").textContent(), /BEE Curious.*Sample principle 5.*Agape Teaching Principles.*Sample teaching principle 5.*Sample quality markers.*Sample marker 1 \(Sample dimension A\).*National frameworks.*NEL 2022 sample reference/s);
+  assert.deepStrictEqual(await texts(page, '.item-card[data-item="P1.1"] details.links dt'), ["BEE Curious", "Agape Teaching Principles", "Sample quality markers", "National frameworks"]);
 
   await page.click(fid("next-section"));
   await page.click(fid("next-section"));
-  assert.deepStrictEqual(await texts(page, ".item-card .strand-code"), ["C1", "C2"]);
+  assert.deepStrictEqual(await texts(page, ".item-card .strand-code"), ["3.1", "3.2"]);
+  assert.strictEqual(await page.locator(".principles").count(), 0, "the principles are listed once, before the first section");
+  await rate(page, "P3.2", "na");
+  // a tick-list is a plain list under the indicator, which is rated once; no look-for block when there is none
+  await page.click(fid("sec-P4"));
+  const baskets = page.locator('.item-card[data-item="P4.1"]');
+  assert.deepStrictEqual(await baskets.locator(".covers li").allTextContents(), CONTENT.eda.sections[3].items[0].checklist.map((line) => line.en));
+  assert.deepStrictEqual([await baskets.locator(".look-for").count(), await baskets.locator("input").count(), await baskets.locator("textarea").count()], [0, 4, 1]);
+  await page.click(fid("sec-P7"));
+  assert.strictEqual(await page.locator(".item-card .look-for, .item-card .covers").count(), 0);
   assert.strictEqual(await page.locator(fid("to-plan")).count(), 1, "the last section leads on to the analysis");
-  await rate(page, "C2", "na");
 
   await page.reload();
   await page.waitForSelector(".item-card"); // the session password unlocks again; the level is known, so straight to the items
-  assert.strictEqual(await page.locator(fid("rate-A1-0")).isChecked(), true);
-  assert.strictEqual(await page.locator(fid("note-A1")).inputValue(), "Photographs are above the children's eye level.");
-  assert.strictEqual(await page.locator(`${fid("sec-C")} .tab-count`).textContent(), "1 / 2");
+  assert.strictEqual(await page.locator(fid("rate-P1.1-0")).isChecked(), true);
+  assert.strictEqual(await page.locator(fid("note-P1.1")).inputValue(), "Photographs are above the children's eye level.");
+  assert.strictEqual(await page.locator(`${fid("sec-P3")} .tab-count`).textContent(), "1 / 2");
 
-  await page.click(fid("clear-A1"));
-  assert.strictEqual(await page.locator(fid("rate-A1-0")).isChecked(), false);
-  assert.strictEqual(await page.locator(`${fid("sec-A")} .tab-count`).textContent(), "0 / 3");
-  assert.strictEqual((await saved(page)).teacher.ratings.A1.rating, null);
-  await page.check(fid("rate-A1-1"));
+  await page.click(fid("clear-P1.1"));
+  assert.strictEqual(await page.locator(fid("rate-P1.1-0")).isChecked(), false);
+  assert.strictEqual(await page.locator(`${fid("sec-P1")} .tab-count`).textContent(), "0 / 3");
+  assert.strictEqual((await saved(page)).teacher.ratings["P1.1"].rating, null);
+  await page.check(fid("rate-P1.1-1"));
 
   await step(page, "details");
   await page.focus(fid("d-level"));
   await page.selectOption(fid("d-level"), "preschool");
   assert.strictEqual(await page.evaluate(() => document.activeElement.dataset.fid), "d-level", "focus stays on the control after a re-render");
   await step(page, "assess");
-  assert.deepStrictEqual(await texts(page, ".section-chips .tab-pill > span:first-child"), ["A", "B", "E"]);
+  // another level, other items: each is numbered by its place among that level's items, whatever its id
+  await page.click(fid("sec-P3"));
+  assert.deepStrictEqual(await page.locator(".item-card").evaluateAll((cards) => cards.map((card) => [card.dataset.item, card.querySelector(".strand-code").textContent])), [["P3.5", "3.1"], ["P3.6", "3.2"]]);
+  await page.click(fid("sec-P6"));
+  assert.deepStrictEqual(await page.locator(".item-card").evaluateAll((cards) => cards.map((card) => [card.dataset.item, card.querySelector(".strand-code").textContent])), [["P6.2", "6.1"]]);
+  assert.doesNotMatch(await page.locator(".tv").textContent(), /P\d/, "no id is shown");
 
   await page.click('.topbar-link[data-route="home"]');
-  assert.strictEqual(await page.locator('.home-card[data-route="teacher"] .saved-line').textContent(), "K1 Honesty: 1 of 7 items rated");
+  assert.strictEqual(await page.locator('.home-card[data-route="teacher"] .saved-line').textContent(), "K1 Honesty: 1 of 11 items rated");
   await closing(ctx);
 });
 
@@ -249,12 +271,12 @@ test("the analysis fills an editable plan, sends no names, and edits persist", a
   const ctx = await newPage();
   const { page, calls, dialogs } = ctx;
   await startAssessment(page, "preschool", NAMES);
-  await rate(page, "A1", 0, "No photographs at the door yet.");
-  await rate(page, "A2", 2);
-  await rate(page, "A3", "na", "Shared room.");
-  await rate(page, "B2", 1);
+  await rate(page, "P1.1", 0, "No photographs at the door yet.");
+  await rate(page, "P1.2", 2);
+  await rate(page, "P1.3", "na", "Shared room.");
+  await rate(page, "P2.2", 1);
   await step(page, "plan");
-  assert.strictEqual(await page.locator(".counts").textContent(), "You rated 4 of 7 items. 2 are rated “Not yet” or “Partly”.");
+  assert.strictEqual(await page.locator(".counts").textContent(), "You rated 4 of 11 items. 2 are rated “Not yet” or “Partly”.");
   assert.match(await page.locator(".ask-row .privacy").textContent(), /sent to an AI service, which may keep them.*names you typed in the details are not sent.*Do not name children or staff/s);
   assert.match(await page.locator(".plan-empty").textContent(), /No next steps yet/);
 
@@ -264,19 +286,19 @@ test("the analysis fills an editable plan, sends no names, and edits persist", a
   assert.deepStrictEqual(Object.keys(request).sort(), ["action", "lang", "level", "mode", "observations", "password", "tool"]);
   assert.deepStrictEqual({ ...request, password: "", observations: [] }, { password: "", action: "analyse", tool: "eda", lang: "en", level: "preschool", mode: "peer", observations: [] });
   assert.deepStrictEqual(request.observations, [
-    { itemId: "A1", rating: 0, note: "No photographs at the door yet." }, { itemId: "A2", rating: 2 }, { itemId: "B2", rating: 1 },
+    { itemId: "P1.1", rating: 0, note: "No photographs at the door yet." }, { itemId: "P1.2", rating: 2 }, { itemId: "P2.2", rating: 1 },
   ]);
   for (const name of Object.values(NAMES)) assert.ok(!JSON.stringify(request).includes(name), `"${name}" is not in the request`);
 
   assert.strictEqual(await page.locator(fid("plan-teacher-summary")).inputValue(), "Mock summary in en.");
-  assert.strictEqual(await page.locator(fid("plan-teacher-s1-text")).inputValue(), "Mock strength for A2.");
-  assert.strictEqual(await page.locator(fid("plan-teacher-p1-title")).inputValue(), "Mock priority A1");
+  assert.strictEqual(await page.locator(fid("plan-teacher-s1-text")).inputValue(), "Mock strength for P1.2.");
+  assert.strictEqual(await page.locator(fid("plan-teacher-p1-title")).inputValue(), "Mock priority P1.1");
   assert.strictEqual(await page.locator(fid("plan-teacher-p1a1-when")).inputValue(), inWeeks(1));
   assert.strictEqual(await page.locator(fid("plan-teacher-p2a1-when")).inputValue(), inWeeks(2));
   assert.strictEqual(await page.locator(fid("plan-teacher-p1a1-who")).inputValue(), "Class teacher");
   const linked = page.locator(".priority").first().locator("details.linked");
   await linked.locator("summary").click();
-  assert.match(await linked.locator("li").textContent(), /A1 The entrance shows the class name/);
+  assert.match(await linked.locator("li").textContent(), /^1\.1 The entrance shows the class name/);
   await shot(page, "plan");
 
   // edits in several fields one after another all stick (none is written from a stale copy)
@@ -322,8 +344,8 @@ test("everything consistent: no AI call, an empty plan to fill in", async () => 
   const ctx = await newPage();
   const { page, calls } = ctx;
   await startAssessment(page);
-  await rate(page, "A1", 2);
-  await rate(page, "A2", "na");
+  await rate(page, "P1.1", 2);
+  await rate(page, "P1.2", "na");
   await step(page, "plan");
   assert.match(await page.locator(".callout.good").textContent(), /Everything you rated is consistently in place\. Add your own next steps below\./);
   assert.strictEqual(await page.locator(fid("ask")).count(), 0);
@@ -344,7 +366,7 @@ test("everything consistent: no AI call, an empty plan to fill in", async () => 
   await step(page, "plan");
   assert.match(await page.locator(".card").first().textContent(), /Nothing is rated yet/);
   await page.click(fid("go-assess"));
-  assert.deepStrictEqual(await texts(page, ".section-chips .tab-pill > span:first-child"), ["A", "B", "D"]);
+  assert.deepStrictEqual(await texts(page, ".item-card .strand-code"), ["1.1", "1.2", "1.3"]);
   await closing(ctx);
 });
 
@@ -352,7 +374,7 @@ test("busy providers: a spinner while waiting, the work is kept, and Try again w
   const ctx = await newPage({ delayMs: 400, analyse: (body, attempt) => (attempt === 1 ? [502, { error: BUSY }] : [200, analyseReply(body)]) });
   const { page } = ctx;
   await startAssessment(page);
-  await rate(page, "A1", 1, "Half the labels are up.");
+  await rate(page, "P1.1", 1, "Half the labels are up.");
   await step(page, "plan");
   await page.click(fid("ask"));
   await page.waitForSelector(".busy-line .spinner");
@@ -362,7 +384,7 @@ test("busy providers: a spinner while waiting, the work is kept, and Try again w
   assert.match(await page.locator(".error-banner").textContent(), /AI providers are busy right now\. Your ratings and notes are kept/);
   assert.strictEqual(await page.locator(fid("ask")).textContent(), "Try again");
   assert.strictEqual(await page.evaluate(() => document.activeElement.dataset.fid), "ask", "focus returns to the button");
-  assert.deepStrictEqual((await saved(page)).teacher.ratings, { A1: { rating: 1, note: "Half the labels are up." } });
+  assert.deepStrictEqual((await saved(page)).teacher.ratings, { "P1.1": { rating: 1, note: "Half the labels are up." } });
   await page.click(fid("plan-teacher-start")); // the teacher can also write the plan without the AI
   await page.fill(fid("plan-teacher-summary"), "Own words.");
   await page.click(fid("ask"));
@@ -375,7 +397,7 @@ test("other server errors show the server's message; a refused password returns 
   const ctx = await newPage({ analyse: (body, attempt) => (attempt === 1 ? [400, { error: "A note is longer than 800 characters." }] : [401, { error: "Incorrect password" }]) });
   const { page } = ctx;
   await startAssessment(page);
-  await rate(page, "B1", 0);
+  await rate(page, "P2.1", 0);
   await step(page, "plan");
   await page.click(fid("ask"));
   await page.waitForSelector(".error-banner");
@@ -384,7 +406,7 @@ test("other server errors show the server's message; a refused password returns 
   await page.waitForSelector("#gate:not(.hidden)");
   assert.strictEqual(await page.locator("#gate-error").textContent(), "Session expired. Please enter the password again.");
   assert.strictEqual(await page.locator("#view").textContent(), "");
-  assert.deepStrictEqual((await saved(page)).teacher.ratings, { B1: { rating: 0, note: "" } });
+  assert.deepStrictEqual((await saved(page)).teacher.ratings, { "P2.1": { rating: 0, note: "" } });
   await unlock(page);
   await page.waitForSelector(".tv");
   assert.strictEqual(await page.locator(".busy-line").count(), 0);
@@ -397,18 +419,18 @@ test("only N.A. ratings are nothing to analyse; one low item is counted in the s
   const ctx = await newPage();
   const { page, calls } = ctx;
   await startAssessment(page);
-  await rate(page, "A1", "na");
-  await rate(page, "A2", "na");
+  await rate(page, "P1.1", "na");
+  await rate(page, "P1.2", "na");
   await step(page, "plan");
   assert.strictEqual(await page.locator(".callout.good").count(), 0, "nothing was rated Consistently, so the page does not say so");
   assert.match(await page.locator(".card").first().textContent(), /Nothing is rated yet/);
   assert.strictEqual(await page.locator(fid("ask")).count(), 0);
   assert.match(await page.locator(".plan-empty").textContent(), /No next steps yet/);
   await page.click(fid("go-assess"));
-  await rate(page, "A2", 2);
-  await rate(page, "A3", 0);
+  await rate(page, "P1.2", 2);
+  await rate(page, "P1.3", 0);
   await step(page, "plan");
-  assert.strictEqual(await page.locator(".counts").textContent(), "You rated 3 of 7 items. 1 is rated “Not yet” or “Partly”.");
+  assert.strictEqual(await page.locator(".counts").textContent(), "You rated 3 of 11 items. 1 is rated “Not yet” or “Partly”.");
   assert.strictEqual(calls.filter((c) => c.action === "analyse").length, 0);
   await closing(ctx);
 });
@@ -417,7 +439,7 @@ test("dates: a slip in the year is not saved and costs no work; the details say 
   const ctx = await newPage();
   const { page } = ctx;
   await startAssessment(page);
-  await rate(page, "A1", 0, "No photographs yet.");
+  await rate(page, "P1.1", 0, "No photographs yet.");
   await step(page, "details");
   assert.match(await page.locator(".tv .card").first().textContent(), /The names and the date appear in the Word report only and are not sent to the AI service\. The level and the type of assessment are sent with your ratings\./);
   assert.strictEqual(await page.locator(fid("d-date")).getAttribute("max"), "2099-12-31");
@@ -440,10 +462,10 @@ test("dates: a slip in the year is not saved and costs no work; the details say 
   }, STATE_KEY);
   await page.reload();
   await page.waitForSelector(".item-card");
-  assert.strictEqual(await page.locator(fid("rate-A1-0")).isChecked(), true);
+  assert.strictEqual(await page.locator(fid("rate-P1.1-0")).isChecked(), true);
   await step(page, "plan");
   assert.strictEqual(await page.locator(fid("plan-teacher-p1a1-when")).inputValue(), "");
-  assert.strictEqual(await page.locator(fid("plan-teacher-p1-title")).inputValue(), "Mock priority A1");
+  assert.strictEqual(await page.locator(fid("plan-teacher-p1-title")).inputValue(), "Mock priority P1.1");
   await closing(ctx);
 });
 
@@ -455,16 +477,16 @@ test("two tabs: an edit in one tab does not overwrite what the other tab saved",
   await other.goto(baseUrl);
   await unlock(other);
   await startAssessment(page);
-  await rate(page, "A1", 0, "No photographs yet.");
+  await rate(page, "P1.1", 0, "No photographs yet.");
   await other.click('.home-card[data-route="leader"]');
   await other.fill(fid("ld-centre"), "S");
   let state = await saved(page);
-  assert.deepStrictEqual([state.teacher.details.className, state.teacher.ratings, state.leader.details.centre], [NAMES.className, { A1: { rating: 0, note: "No photographs yet." } }, "S"]);
-  await rate(page, "A2", 2);
+  assert.deepStrictEqual([state.teacher.details.className, state.teacher.ratings, state.leader.details.centre], [NAMES.className, { "P1.1": { rating: 0, note: "No photographs yet." } }, "S"]);
+  await rate(page, "P1.2", 2);
   state = await saved(page);
-  assert.deepStrictEqual([Object.keys(state.teacher.ratings), state.leader.details.centre], [["A1", "A2"], "S"]);
+  assert.deepStrictEqual([Object.keys(state.teacher.ratings), state.leader.details.centre], [["P1.1", "P1.2"], "S"]);
   await other.click('.topbar-link[data-route="home"]');
-  assert.strictEqual(await other.locator('.home-card[data-route="teacher"] .saved-line').textContent(), "K1 Honesty: 2 of 7 items rated");
+  assert.strictEqual(await other.locator('.home-card[data-route="teacher"] .saved-line').textContent(), "K1 Honesty: 2 of 11 items rated");
   await closing(ctx);
 });
 
@@ -472,7 +494,7 @@ test("a reply that arrives after Start a new assessment is not attached to the n
   const ctx = await newPage({ delayMs: 700 });
   const { page } = ctx;
   await startAssessment(page);
-  await rate(page, "A1", 0);
+  await rate(page, "P1.1", 0);
   await step(page, "plan");
   await page.click(fid("ask"));
   await page.waitForSelector(".busy-line");
@@ -494,7 +516,7 @@ test("中文: failures are worded in Chinese", async () => {
   const { page } = ctx;
   await startAssessment(page);
   await page.click(fid("lang-zh"));
-  await rate(page, "A1", 0);
+  await rate(page, "P1.1", 0);
   await step(page, "plan");
   await page.click(fid("ask"));
   await page.waitForSelector(".error-banner");
@@ -508,7 +530,7 @@ test("中文: failures are worded in Chinese", async () => {
     [JSON.stringify({ app: "something-else" }), "无法打开进度文件。这不是本应用的进度文件。"],
     [JSON.stringify({ app: "agape-assessor", v: 2, who: "teacher", data: {} }), "无法打开进度文件。这个进度文件由另一个版本的应用生成，无法在这里打开。"],
     [JSON.stringify({ app: "agape-assessor", v: 1, who: "leader", data: {} }), "无法打开进度文件。这是中心巡视的进度文件，请到中心巡视页面打开。"],
-    [JSON.stringify({ app: "agape-assessor", v: 1, who: "teacher", data: { ratings: { A1: { rating: 5 } } } }), "无法打开进度文件。这个进度文件已损坏或被更改，无法打开。"],
+    [JSON.stringify({ app: "agape-assessor", v: 1, who: "teacher", data: { ratings: { "P1.1": { rating: 5 } } } }), "无法打开进度文件。这个进度文件已损坏或被更改，无法打开。"],
   ];
   for (const [text, message] of wrong) {
     await page.setInputFiles("#tv-file", { name: "other.json", mimeType: "application/json", buffer: Buffer.from(text) });
@@ -526,8 +548,8 @@ test("progress file: save, start anew, open again; a wrong file is refused", asy
   const ctx = await newPage();
   const { page, dialogs } = ctx;
   await startAssessment(page, "early", { centre: NAMES.centre, className: NAMES.className });
-  await rate(page, "A1", 1, "Class name is up, photographs are not.");
-  await rate(page, "D2", 0);
+  await rate(page, "P1.1", 1, "Class name is up, photographs are not.");
+  await rate(page, "P3.4", 0);
   await analyse(page);
   await page.fill(fid("plan-teacher-summary"), "Summary to carry over.");
   await step(page, "files");
@@ -551,8 +573,8 @@ test("progress file: save, start anew, open again; a wrong file is refused", asy
   assert.match(await page.locator(".callout.good").textContent(), /Progress file opened/);
   assert.deepStrictEqual((await saved(page)).teacher, file.data);
   await step(page, "assess");
-  assert.strictEqual(await page.locator(fid("rate-A1-1")).isChecked(), true);
-  assert.strictEqual(await page.locator(fid("note-A1")).inputValue(), "Class name is up, photographs are not.");
+  assert.strictEqual(await page.locator(fid("rate-P1.1-1")).isChecked(), true);
+  assert.strictEqual(await page.locator(fid("note-P1.1")).inputValue(), "Class name is up, photographs are not.");
   await step(page, "plan");
   assert.strictEqual(await page.locator(fid("plan-teacher-summary")).inputValue(), "Summary to carry over.");
 
@@ -561,7 +583,7 @@ test("progress file: save, start anew, open again; a wrong file is refused", asy
   const wrong = [
     [JSON.stringify({ app: "something-else" }), /could not be opened\. This is not a progress file from this app/],
     [JSON.stringify({ app: "agape-assessor", v: 1, who: "leader", data: {} }), /could not be opened\. This is a centre walkthrough progress file/],
-    [JSON.stringify({ app: "agape-assessor", v: 1, who: "teacher", data: { ratings: { A1: { rating: 5 } } } }), /could not be opened\. This progress file is damaged/],
+    [JSON.stringify({ app: "agape-assessor", v: 1, who: "teacher", data: { ratings: { "P1.1": { rating: 5 } } } }), /could not be opened\. This progress file is damaged/],
   ];
   for (const [text, message] of wrong) {
     await page.setInputFiles("#tv-file", { name: "other.json", mimeType: "application/json", buffer: Buffer.from(text) });
@@ -578,8 +600,9 @@ test(`the report downloads as a .docx that holds the edited action (${HAS_REPORT
   const ctx = await newPage();
   const { page } = ctx;
   await startAssessment(page, "preschool", { className: "K1/Honesty: AM?" });
-  await rate(page, "E1", 0, "One level of difficulty only.");
+  await rate(page, "P3.5", 0, "One level of difficulty only.");
   await analyse(page);
+  assert.deepStrictEqual(await texts(page, ".priority .id-chip"), ["3.1"], "the linked item by the number the teacher sees");
   await page.fill(fid("plan-teacher-p1a1-text"), "Add two easier trays to the maths centre by Friday.");
   await step(page, "files");
   const [download] = await Promise.all([page.waitForEvent("download"), page.click(fid("download"))]);
@@ -587,8 +610,62 @@ test(`the report downloads as a .docx that holds the edited action (${HAS_REPORT
   const zip = await JSZip.loadAsync(fs.readFileSync(await download.path()));
   const xml = await zip.file("word/document.xml").async("string");
   assert.ok(xml.includes("Add two easier trays to the maths centre by Friday."), "the edited action is in the document");
+  assert.ok(xml.includes("Linked items: 3.1") && !xml.includes("Linked items: P"), "the same number in the report");
   await page.waitForFunction(() => document.querySelector('[data-fid="download"]')?.textContent === "Download report (.docx)");
   assert.strictEqual(await page.locator(".tv .error-banner").count(), 0);
+  await closing(ctx);
+});
+
+test("work saved with the earlier checklist: said once, left out of the assessment and the report, and kept", async () => {
+  const ctx = await newPage();
+  const { page, calls } = ctx;
+  const old = {
+    details: { centre: "", className: "K2 Care", level: "preschool", teachers: "", date: "2026-12-15", mode: "self", partner: "" }, lang: "en",
+    ratings: { A1: { rating: 0, note: "Old note about the door." }, SP3: { rating: 1, note: "" }, "P1.1": { rating: 2, note: "" } },
+    plan: {
+      createdOn: "2026-12-15", model: "mock-model", summary: "Old summary.", strengths: [{ id: "s1", text: "Old strength.", itemIds: ["SP3", "P1.1"] }],
+      priorities: [{ id: "p1", title: "Old priority", itemIds: ["A1"], gap: "", why: "", actions: [] }],
+    },
+  };
+  await page.evaluate(([key, teacher]) => {
+    localStorage.setItem(key, JSON.stringify({ v: 1, teacher, leader: { details: {}, entries: [], plan: null } }));
+  }, [STATE_KEY, old]);
+  await page.reload();
+  await unlock(page);
+  assert.strictEqual(await page.locator('.home-card[data-route="teacher"] .saved-line').textContent(), "K2 Care: 1 of 11 items rated");
+  await page.click('.home-card[data-route="teacher"]');
+  await page.waitForSelector(".item-card");
+  assert.match(await page.locator(fid("stale")).textContent(), /^2 saved ratings are from the earlier checklist\. They are kept .* left out of the assessment, the analysis and the report\./);
+  assert.strictEqual(await page.locator(fid("rate-P1.1-2")).isChecked(), true);
+
+  // the old next steps are still there to check; the items they point at are not shown, by id or otherwise
+  await rate(page, "P1.2", 0, "New note.");
+  await step(page, "plan");
+  assert.strictEqual(await page.locator(fid("stale")).count(), 1, "said once on the page");
+  assert.strictEqual(await page.locator(".counts").textContent(), "You rated 2 of 11 items. 1 is rated “Not yet” or “Partly”.");
+  assert.strictEqual(await page.locator(fid("plan-teacher-p1-title")).inputValue(), "Old priority");
+  assert.deepStrictEqual([await texts(page, ".plan .id-chip"), await page.locator(".priority details.linked").count()], [["1.1"], 0]);
+
+  await step(page, "files");
+  const [report] = await Promise.all([page.waitForEvent("download"), page.click(fid("download"))]);
+  const xml = await (await JSZip.loadAsync(fs.readFileSync(await report.path()))).file("word/document.xml").async("string");
+  assert.ok(xml.includes("New note.") && xml.includes("Old strength. (1.1)") && !xml.includes("Old note about the door.") && !xml.includes("SP3"));
+  // the progress file keeps the earlier work as it was
+  const [progress] = await Promise.all([page.waitForEvent("download"), page.click(fid("save-file"))]);
+  const kept = JSON.parse(fs.readFileSync(await progress.path(), "utf8")).data;
+  assert.deepStrictEqual([kept.ratings.A1, kept.ratings.SP3, kept.plan.priorities[0].itemIds], [old.ratings.A1, old.ratings.SP3, ["A1"]]);
+  assert.deepStrictEqual((await saved(page)).teacher.ratings.A1, old.ratings.A1, "and so does this device");
+
+  // only the items of the checklist are sent for analysis
+  await step(page, "plan");
+  await page.click(fid("ask"));
+  await page.waitForFunction(() => document.querySelector('[data-fid="plan-teacher-summary"]')?.value === "Mock summary in en.");
+  assert.deepStrictEqual(calls.find((c) => c.action === "analyse").observations, [{ itemId: "P1.1", rating: 2 }, { itemId: "P1.2", rating: 0, note: "New note." }]);
+
+  // a new assessment starts clean
+  await step(page, "files");
+  await page.click(fid("start-new"));
+  assert.strictEqual(await page.locator(fid("stale")).count(), 0);
   await closing(ctx);
 });
 
@@ -618,20 +695,23 @@ test("中文: interface, content and the request are in Chinese, and the choice 
   assert.strictEqual(await page.locator(".tv").getAttribute("lang"), "zh-Hans");
   assert.strictEqual(await page.evaluate(() => document.activeElement.dataset.fid), "lang-zh");
   assert.deepStrictEqual(await texts(page, ".tv-steps .tab-pill"), ["1 基本资料", "2 评估", "3 跟进事项", "4 报告"]);
-  assert.strictEqual(await page.locator(fid("next-section")).textContent(), "下一部分：B", "a full-width colon in Chinese");
-  assert.strictEqual(await page.locator(fid("sec-A")).getAttribute("aria-label"), `A 部分，已评 0 / 3 项：${CONTENT.eda.sections[0].title.zh}`);
+  assert.strictEqual(await page.locator(fid("next-section")).textContent(), "下一部分：2", "a full-width colon in Chinese");
+  assert.strictEqual(await page.locator(fid("sec-P1")).getAttribute("aria-label"), `第 1 部分，已评 0 / 3 项：${CONTENT.eda.sections[0].title.zh}`);
+  assert.strictEqual(await page.locator(".principles h2").textContent(), CONTENT.eda.meta.principlesTitle.zh);
+  assert.strictEqual(await page.locator(".principles li").first().textContent(), "温馨的教室：原则一的示例概述。");
+  assert.strictEqual(await page.locator('.item-card[data-item="P1.1"] details.links summary').textContent(), CONTENT.eda.meta.linksLabel.zh);
   assert.match(await page.locator(".tv h1").textContent(), /环境设计评估 2027/);
-  assert.strictEqual(await page.locator('.item-card[data-item="A1"] .item-text').textContent(), CONTENT.eda.sections[0].items[0].text.zh);
-  assert.deepStrictEqual(await texts(page, '.item-card[data-item="A1"] .rate-face'), ["尚未", "部分做到", "持续做到", "不适用"]);
-  assert.strictEqual(await page.locator('.item-card[data-item="A1"] .field-label').textContent(), "你看到了什么？");
-  await rate(page, "C1", 0, "地垫太薄。");
+  assert.strictEqual(await page.locator('.item-card[data-item="P1.1"] .item-text').textContent(), CONTENT.eda.sections[0].items[0].text.zh);
+  assert.deepStrictEqual(await texts(page, '.item-card[data-item="P1.1"] .rate-face'), ["尚未", "部分做到", "持续做到", "不适用"]);
+  assert.strictEqual(await page.locator('.item-card[data-item="P1.1"] .field-label').textContent(), "你看到了什么？");
+  await rate(page, "P3.1", 0, "地垫太薄。");
   await shot(page, "assess-zh");
   await step(page, "details");
   assert.match(await page.locator(`${fid("d-level")} option:checked`).textContent(), /婴儿级别（示例）/);
   await analyse(page);
   const request = calls.find((c) => c.action === "analyse");
   assert.strictEqual(request.lang, "zh");
-  assert.deepStrictEqual(request.observations, [{ itemId: "C1", rating: 0, note: "地垫太薄。" }]);
+  assert.deepStrictEqual(request.observations, [{ itemId: "P3.1", rating: 0, note: "地垫太薄。" }]);
   assert.match(await page.locator(".priority h4").first().textContent(), /优先事项 1/);
   await page.reload();
   await page.waitForSelector(".item-card");
@@ -640,8 +720,8 @@ test("中文: interface, content and the request are in Chinese, and the choice 
   const missing = await page.evaluate(() => window.UAI18n.keys().filter((key) => !window.UAI18n.has(key, "zh")));
   assert.deepStrictEqual(missing, [], "every interface string has a Chinese version");
   const t = (key, lang, vars) => page.evaluate(([k, l, v]) => window.UAI18n.t(k, l, v), [key, lang, vars]);
-  assert.strictEqual(await t("sectionCountTitle", "en", { id: "A", rated: 1, total: 3, title: "A welcoming room" }), "Section A, 1 of 3 rated: A welcoming room");
-  assert.strictEqual(await t("nextSectionTo", "en", { id: "B" }), "Next section: B");
+  assert.strictEqual(await t("sectionCountTitle", "en", { id: "1", rated: 1, total: 3, title: "A welcoming room" }), "Section 1, 1 of 3 rated: A welcoming room");
+  assert.strictEqual(await t("nextSectionTo", "en", { id: "2" }), "Next section: 2");
   assert.strictEqual(await t("partner", "zh"), "评估伙伴（负责评估的同事）", "the same name for the partner as in the report");
   assert.strictEqual(await t("national", "zh"), "国家框架");
   await closing(ctx);
@@ -661,18 +741,18 @@ test("phone at 380 px: nothing overflows, ratings are large targets with the not
   await page.click(fid("start"));
   assert.ok(await overflow() <= 0, "assessment fits");
 
-  const card = page.locator('.item-card[data-item="A1"]');
+  const card = page.locator('.item-card[data-item="P1.1"]');
   const faces = await card.locator(".rate-face").evaluateAll((nodes) => nodes.map((n) => { const r = n.getBoundingClientRect(); return [r.width, r.height, r.top]; }));
   for (const [width, height] of faces) assert.ok(width >= 120 && height >= 48, `rating target ${width} x ${height}`);
   const noteTop = await card.locator("textarea").evaluate((n) => n.getBoundingClientRect().top);
   assert.ok(faces.every(([, , top]) => top < noteTop), "the note box sits below the ratings");
   assert.strictEqual(await page.locator(".topbar").evaluate((n) => getComputedStyle(n).position), "static", "the top bar scrolls away on a phone");
-  await page.locator(fid("rate-A1-1")).check();
+  await page.locator(fid("rate-P1.1-1")).check();
   await shot(page, "assess-380");
 
-  await rate(page, "B2", 0, "A shelf blocks the view of the reading corner.");
+  await rate(page, "P2.2", 0, "A shelf blocks the view of the reading corner.");
   const y = await page.evaluate(() => window.scrollY);
-  await rate(page, "B1", 2);
+  await rate(page, "P2.1", 2);
   assert.ok(Math.abs(await page.evaluate(() => window.scrollY) - y) < 200, "rating does not throw the page back to the top");
   await analyse(page);
   assert.ok(await overflow() <= 0, "plan fits");
@@ -686,32 +766,32 @@ test("keyboard: ratings are radio buttons reached and changed from the keyboard;
   const ctx = await newPage({ reducedMotion: "reduce" });
   const { page } = ctx;
   await startAssessment(page);
-  assert.strictEqual(await page.locator('.item-card[data-item="A1"] fieldset legend').textContent(), "Rating for A1");
-  await page.focus(fid("rate-A1-0"));
+  assert.strictEqual(await page.locator('.item-card[data-item="P1.1"] fieldset legend').textContent(), "Rating for 1.1");
+  await page.focus(fid("rate-P1.1-0"));
   await page.keyboard.press("Space");
-  assert.strictEqual(await page.locator(fid("rate-A1-0")).isChecked(), true);
+  assert.strictEqual(await page.locator(fid("rate-P1.1-0")).isChecked(), true);
   await page.keyboard.press("ArrowRight");
-  assert.strictEqual(await page.evaluate(() => document.activeElement.dataset.fid), "rate-A1-1");
-  assert.strictEqual((await saved(page)).teacher.ratings.A1.rating, 1);
-  const outline = await page.locator(`${fid("rate-A1-1")} + .rate-face`).evaluate((n) => getComputedStyle(n).outlineStyle);
+  assert.strictEqual(await page.evaluate(() => document.activeElement.dataset.fid), "rate-P1.1-1");
+  assert.strictEqual((await saved(page)).teacher.ratings["P1.1"].rating, 1);
+  const outline = await page.locator(`${fid("rate-P1.1-1")} + .rate-face`).evaluate((n) => getComputedStyle(n).outlineStyle);
   assert.strictEqual(outline, "solid", "the focused rating shows a focus ring");
   await page.keyboard.press("Tab");
-  assert.strictEqual(await page.evaluate(() => document.activeElement.dataset.fid), "clear-A1");
+  assert.strictEqual(await page.evaluate(() => document.activeElement.dataset.fid), "clear-P1.1");
   await page.keyboard.press("Enter");
-  assert.strictEqual(await page.evaluate(() => document.activeElement.dataset.fid), "rate-A1-0", "focus moves to the ratings when the Clear button goes");
-  assert.strictEqual(await page.locator(`.item-card[data-item="A1"] input:checked`).count(), 0);
+  assert.strictEqual(await page.evaluate(() => document.activeElement.dataset.fid), "rate-P1.1-0", "focus moves to the ratings when the Clear button goes");
+  assert.strictEqual(await page.locator(`.item-card[data-item="P1.1"] input:checked`).count(), 0);
 
   // Next section: focus goes to the new section's chip at the top, not to the same button at the bottom of it
   await page.focus(fid("next-section"));
   await page.keyboard.press("Enter");
-  assert.strictEqual(await page.evaluate(() => document.activeElement.dataset.fid), "sec-B");
-  const chipTop = await page.locator(fid("sec-B")).evaluate((n) => n.getBoundingClientRect().top);
+  assert.strictEqual(await page.evaluate(() => document.activeElement.dataset.fid), "sec-P2");
+  const chipTop = await page.locator(fid("sec-P2")).evaluate((n) => n.getBoundingClientRect().top);
   assert.ok(chipTop >= 0 && chipTop < 900, `the focused chip is in view (top ${chipTop})`);
   await page.keyboard.press("Enter");
-  assert.deepStrictEqual(await texts(page, ".item-card .strand-code"), ["B1", "B2"], "a second Enter does not skip the section");
+  assert.deepStrictEqual(await texts(page, ".item-card .strand-code"), ["2.1", "2.2"], "a second Enter does not skip the section");
   await page.focus(fid("prev-section"));
   await page.keyboard.press("Enter");
-  assert.strictEqual(await page.evaluate(() => document.activeElement.dataset.fid), "sec-A");
+  assert.strictEqual(await page.evaluate(() => document.activeElement.dataset.fid), "sec-P1");
 
   await page.focus(fid("step-plan"));
   await page.keyboard.press("Enter");
@@ -726,14 +806,14 @@ test("lock clears the session and the checklist text, not the saved work", async
   const ctx = await newPage();
   const { page } = ctx;
   await startAssessment(page);
-  await rate(page, "A2", 1, "Top shelf is out of reach.");
+  await rate(page, "P1.2", 1, "Top shelf is out of reach.");
   await page.click("#lock-btn");
   await page.waitForSelector("#gate:not(.hidden)");
   assert.strictEqual(await page.evaluate(() => sessionStorage.getItem("ua_password")), null);
   assert.strictEqual(await page.locator("#view").textContent(), "");
   assert.strictEqual(await page.evaluate(() => window.UAApp.content()), null);
   assert.ok(!(await page.locator("body").textContent()).includes("Shelves are low"), "no checklist text is left in the page");
-  assert.deepStrictEqual((await saved(page)).teacher.ratings, { A2: { rating: 1, note: "Top shelf is out of reach." } });
+  assert.deepStrictEqual((await saved(page)).teacher.ratings, { "P1.2": { rating: 1, note: "Top shelf is out of reach." } });
   await page.reload();
   await page.waitForSelector("#gate:not(.hidden)");
   assert.strictEqual(await page.locator("#app").isVisible(), false);

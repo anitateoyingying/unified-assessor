@@ -147,21 +147,23 @@
   }
 
   /* ---------- the plan (both reports) ---------- */
+  // `shown(itemIds)` gives what is printed for the linked items: the leaders' ids as they are, the teachers'
+  // items by the number the teacher sees.
 
-  function strengthParagraphs(D, strengths) {
+  function strengthParagraphs(D, strengths, shown) {
     if (!strengths.length) return block(D, "");
     return strengths.map((strength) => {
-      const items = strength.itemIds.length ? ` (${strength.itemIds.join(", ")})` : "";
+      const items = shown(strength.itemIds).length ? ` (${shown(strength.itemIds).join(", ")})` : "";
       return text(D, `${oneLine(strength.text) || DASH}${items}`, {}, { bullet: { level: 0 } });
     });
   }
 
   // One table row per action; the priority, what was noticed and why span the rows of its actions.
-  function priorityRows(D, t, widths, priority, index) {
+  function priorityRows(D, t, widths, priority, index, shown) {
     const actions = priority.actions.length ? priority.actions : [{ text: "", who: "", byWhen: "" }];
     const name = [text(D, `${index + 1}. ${oneLine(priority.title) || DASH}`, { bold: true })];
-    const linked = priority.itemIds.length
-      ? [text(D, `${t("linked")}: ${priority.itemIds.join(", ")}`, { color: GREY, size: SMALL })] : [];
+    const linked = shown(priority.itemIds).length
+      ? [text(D, `${t("linked")}: ${shown(priority.itemIds).join(", ")}`, { color: GREY, size: SMALL })] : [];
     const lead = [{ children: [...name, ...linked] }, { children: block(D, priority.gap) }, { children: block(D, priority.why) }]
       .map((cell) => ({ ...cell, rowSpan: actions.length }));
     return actions.map((action, i) => row(
@@ -171,24 +173,24 @@
     ));
   }
 
-  function prioritiesTable(D, t, priorities) {
+  function prioritiesTable(D, t, priorities, shown) {
     const widths = columns([0.15, 0.19, 0.17, 0.22, 0.09, 0.09, 0.09]);
     const labels = ["priority", "noticed", "why", "actions", "who", "byWhen", "reviewedOn"].map(t);
     const rows = priorities.length
-      ? priorities.flatMap((priority, index) => priorityRows(D, t, widths, priority, index))
+      ? priorities.flatMap((priority, index) => priorityRows(D, t, widths, priority, index, shown))
       : [row(D, widths, ["", "", "", "", "", "", blankCell(D)])];
     return table(D, widths, [headerRow(D, widths, labels), ...rows]);
   }
 
-  function planBlocks(D, t, title, plan) {
+  function planBlocks(D, t, title, plan, shown = (itemIds) => itemIds) {
     const { createdOn = "", summary = "", strengths = [], priorities = [] } = plan || {};
     const H2 = D.HeadingLevel.HEADING_2;
     return [
       heading(D, title, D.HeadingLevel.HEADING_1),
       ...(createdOn ? [text(D, `${t("drawnUp")}: ${showDate(createdOn)}`, { color: GREY, size: SMALL })] : []),
       heading(D, t("summary"), H2), ...block(D, summary),
-      heading(D, t("strengths"), H2), ...strengthParagraphs(D, strengths),
-      heading(D, t("priorities"), H2), prioritiesTable(D, t, priorities),
+      heading(D, t("strengths"), H2), ...strengthParagraphs(D, strengths, shown),
+      heading(D, t("priorities"), H2), prioritiesTable(D, t, priorities, shown),
     ];
   }
 
@@ -210,19 +212,21 @@
     return `${t("tally")}: ${[...points, `${t("na")} ${count(ratings, "na")}`].join(" · ")}`;
   }
 
-  function sectionBlocks(D, t, snapshot, section, items) {
+  // `no` and `numbers`: the principle's number and the numbers the teacher sees for its items (UAStore.itemNumbers).
+  function sectionBlocks(D, t, snapshot, { section, no, items }, numbers) {
     const { lang, state } = snapshot;
     const { scale } = snapshot.content.eda.meta;
     const widths = columns([0.06, 0.45, 0.15, 0.34]);
     const records = items.map((item) => ({ item, ...(state.ratings[item.id] || { rating: null, note: "" }) }));
     const rows = records.map(({ item, rating, note }) => row(D, widths, [
-      item.id, pick(item.text, lang),
+      numbers[item.id],
+      [text(D, pick(item.text, lang)), ...(item.checklist || []).map((line) => text(D, pick(line, lang), { size: SMALL }, { bullet: { level: 0 } }))],
       block(D, ratingLabel(scale, rating, lang, t), rating === 0 ? { bold: true, color: ACCENT } : {}),
       note,
     ]));
     const tally = tallyText(t, scale, lang, records.map((record) => record.rating));
     return [
-      heading(D, `${section.id}  ${pick(section.title, lang)}`, D.HeadingLevel.HEADING_2),
+      heading(D, `${no}  ${pick(section.title, lang)}`, D.HeadingLevel.HEADING_2),
       table(D, widths, [
         headerRow(D, widths, ["item", "statement", "rating", "saw"].map(t)),
         ...rows,
@@ -232,27 +236,30 @@
   }
 
   // The level chooses the items; before a level is chosen every item is listed.
-  function teacherRecord(D, t, snapshot) {
+  function teacherRecord(D, t, snapshot, numbers) {
     const { level } = snapshot.state.details;
     return snapshot.content.eda.sections
-      .map((section) => ({ section, items: section.items.filter((item) => !level || item.levels.includes(level)) }))
+      .map((section, i) => ({ section, no: i + 1, items: section.items.filter((item) => !level || item.levels.includes(level)) }))
       .filter(({ items }) => items.length)
-      .flatMap(({ section, items }) => sectionBlocks(D, t, snapshot, section, items));
+      .flatMap((entry) => sectionBlocks(D, t, snapshot, entry, numbers));
   }
 
   function teacherReport(D, snapshot) {
     const { meta } = snapshot.content.eda;
     const t = labeller(snapshot.lang);
     const titles = [meta.title.en, meta.title.zh].filter(Boolean);
+    // Linked items of the plan that are not in this level's checklist (an earlier one) are not printed.
+    const numbers = window.UAStore.itemNumbers(snapshot.content, snapshot.state.details.level);
+    const shown = (itemIds) => itemIds.map((id) => numbers[id]).filter(Boolean);
     return {
       title: snapshot.lang === "zh" ? titles.join(" ") : titles[0],
       lang: snapshot.lang,
       children: [
         ...titleBlocks(D, titles, `${t("version")}: ${meta.version}`),
         teacherDetails(D, t, snapshot),
-        ...planBlocks(D, t, t("analysis"), snapshot.state.plan),
+        ...planBlocks(D, t, t("analysis"), snapshot.state.plan, shown),
         heading(D, t("record"), D.HeadingLevel.HEADING_1),
-        ...teacherRecord(D, t, snapshot),
+        ...teacherRecord(D, t, snapshot, numbers),
         ...signOff(D, t, ["teacher", "peerOrLeader", "discussed"].map(t)),
       ],
     };
@@ -330,7 +337,7 @@
         ...areas.flatMap((entry) => areaBlocks(D, t, snapshot, entry)),
         heading(D, t("overview"), D.HeadingLevel.HEADING_1),
         overviewTable(D, t, snapshot, areas),
-        ...signOff(D, t, ["leader", "discussedWith", "discussed"].map(t)),
+        ...signOff(D, t, (meta.signOff || []).length ? meta.signOff : ["leader", "discussedWith", "discussed"].map(t)),
       ],
     };
   }

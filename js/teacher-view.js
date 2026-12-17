@@ -11,6 +11,7 @@
   const LANGS = [["en", "English", "en"], ["zh", "中文", "zh-Hans"]];
   const MODES = [["self", "modeSelf"], ["peer", "modePeer"]];
   const ERROR_KEYS = { 502: "errBusy", 504: "errTimeout" };
+  const LINK_GROUPS = ["beeCurious", "agape", "quality"]; // the tags shown on an item, as in the printed tool
 
   // What is on screen (not saved): the step, the open section, the analysis in flight, the last file message.
   let ui = { step: "", sectionId: "", busy: false, error: null, fileMsg: null };
@@ -81,6 +82,13 @@
       h("div", { className: "card-actions" }, button(t("goDetails"), "", "go-details", () => goStep("details"))));
   }
 
+  // Said once, above every step: ratings saved for items of an earlier checklist are kept but not used.
+  function staleNotice(content) {
+    const n = Store.staleRatings(UA.state(), content).length;
+    if (!n) return null;
+    return h("p", { className: "callout", "data-fid": "stale" }, UA.icon("alert"), el("span", null, t(n === 1 ? "staleOne" : "stale", { n })));
+  }
+
   const stepList = (steps) => h("ol", { className: "steps-list" }, (steps || []).map((step) => el("li", null, tx(step, lang()))));
 
   // ===== 1 details =====
@@ -135,9 +143,9 @@
       const { rated, total } = counts.get(section.id);
       return h("button", {
         type: "button", className: "tab-pill", "aria-pressed": String(section.id === current.id), "data-fid": `sec-${section.id}`,
-        "aria-label": t("sectionCountTitle", { id: section.id, rated, total, title: tx(section.title, lang()) }),
+        "aria-label": t("sectionCountTitle", { id: section.no, rated, total, title: tx(section.title, lang()) }),
         onclick: () => goSection(section.id),
-      }, el("span", null, section.id), rated === total ? UA.icon("check") : null, el("span", "tab-count", `${rated} / ${total}`));
+      }, el("span", null, section.no), rated === total ? UA.icon("check") : null, el("span", "tab-count", `${rated} / ${total}`));
     }));
   }
 
@@ -153,22 +161,35 @@
       ])));
   }
 
+  // The seven principles and what each means, shown once before the first of them.
+  function principlesPanel(content) {
+    const colon = lang() === "zh" ? "：" : ": ";
+    return h("section", { className: "card principles" },
+      el("h2", null, tx(content.eda.meta.principlesTitle, lang())),
+      h("ol", { className: "steps-list" }, content.eda.sections.map((section) => h("li", null,
+        el("strong", null, tx(section.title, lang())), `${colon}${tx(section.overview, lang())}`))));
+  }
+
+  // `item.no` is the number the teacher sees (Store.itemNumbers); the id stays the key of what is saved.
   function itemCard(item, content) {
     const saved = teacher().ratings[item.id] || { rating: null, note: "" };
+    const list = (lines) => h("ul", null, lines.map((line) => el("li", null, tx(line, lang()))));
     const control = UA.ratingControl({
-      name: `rate-${item.id}`, legend: t("ratingFor", { id: item.id }), options: ratingOptions(content), value: saved.rating, onChange: rate,
+      name: `rate-${item.id}`, legend: t("ratingFor", { id: item.no }), options: ratingOptions(content), value: saved.rating, onChange: rate,
     });
     const clear = button(t("clearRating"), `link-btn${saved.rating === null ? " hidden" : ""}`, `clear-${item.id}`, () => rate(null));
     const card = h("article", { className: `item-card${saved.rating === null ? "" : " is-rated"}`, "data-item": item.id },
-      h("div", { className: "item-head" }, el("span", "strand-code", item.id), el("p", "item-text", tx(item.text, lang()))),
-      h("div", { className: "look-for" }, el("p", "look-label", t("lookFor")),
-        h("ul", null, (item.lookFor || []).map((line) => el("li", null, tx(line, lang()))))),
+      h("div", { className: "item-head" }, el("span", "strand-code", item.no), el("p", "item-text", tx(item.text, lang()))),
+      (item.checklist || []).length ? h("div", { className: "covers" }, list(item.checklist)) : null,
+      (item.lookFor || []).length ? h("div", { className: "look-for" }, el("p", "look-label", t("lookFor")), list(item.lookFor)) : null,
       control, clear,
       UA.field(t("noteLabel"), h("textarea", {
         value: saved.note, rows: 2, maxLength: Store.MAX.note, placeholder: t("notePlaceholder"), "data-fid": `note-${item.id}`,
         oninput: (e) => save(Store.setRating(UA.state(), item.id, { note: e.target.value }), { quiet: true }),
       })),
-      UA.linksTo(item, content.labels, lang(), { summary: t("linksTo"), national: t("national") }));
+      UA.linksTo(item, content.labels, lang(), {
+        summary: tx(content.eda.meta.linksLabel, lang()) || t("linksTo"), national: t("national"), groups: LINK_GROUPS,
+      }));
 
     // Saved at once; only the parts of the page that show the rating are touched.
     function rate(value) {
@@ -193,16 +214,17 @@
     const previous = sections[index - 1], next = sections[index + 1];
     return h("div", null,
       sectionChips(model),
+      index === 0 ? principlesPanel(content) : null,
       h("section", { className: "section-intro" },
-        h("h2", null, el("span", "strand-code", current.id), tx(current.title, lang())),
-        el("p", "note", tx(current.intent, lang())),
+        h("h2", null, el("span", "strand-code", current.no), tx(current.title, lang())),
+        el("p", "note", tx(current.overview, lang())),
         el("p", "note", t("savedHere")),
         scaleHelp(content)),
       current.items.map((item) => itemCard(item, content)),
       h("div", { className: "card-actions section-nav" },
         previous ? button(t("prevSection"), "ghost-btn", "prev-section", () => goSection(previous.id)) : null,
         next
-          ? button(t("nextSectionTo", { id: next.id }), "", "next-section", () => goSection(next.id))
+          ? button(t("nextSectionTo", { id: next.no }), "", "next-section", () => goSection(next.id))
           : button(t("toPlan"), "", "to-plan", () => goStep("plan"))));
   }
 
@@ -252,7 +274,7 @@
     const progress = Store.progress(UA.state(), content).teacher;
     const observed = Store.teacherObservations(UA.state(), content).length;
     const allInPlace = observed > 0 && !progress.low;
-    const itemsById = Object.fromEntries(content.eda.sections.flatMap((section) => section.items).map((item) => [item.id, item]));
+    const itemsById = Object.fromEntries(sections.flatMap((section) => section.items).map((item) => [item.id, item]));
     const planRoot = h("div", null);
     window.UAPlan.render(planRoot, {
       who: "teacher", lang: lang(), itemsById,
@@ -337,7 +359,7 @@
     const content = UA.content();
     if (!ui.step) setUi({ step: teacher().details.level ? "assess" : "details" });
     root.append(h("div", { className: "tv", lang: lang() === "zh" ? "zh-Hans" : "en" },
-      head(content), stepTabs(), RENDER[ui.step](content)));
+      head(content), stepTabs(), staleNotice(content), RENDER[ui.step](content)));
   }
 
   window.UAViews = window.UAViews || {};

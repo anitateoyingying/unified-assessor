@@ -16,7 +16,7 @@
   const MAX_DAY = "2099-12-31"; // `max` of every date box: keeps the year of a typed date to four digits
   const MAX = {
     name: 80, term: 40, year: 10, note: 800, summary: 1200, text: 600, title: 160, who: 80, model: 80,
-    ratings: 400, entries: 4000, strengths: 6, priorities: 3, actions: 5, itemIds: 60,
+    ratings: 400, entries: 4000, strengths: 6, priorities: 3, actions: 5, itemIds: 60, checklist: 40,
   };
   // A progress file that cannot be opened: the message is fit to show; `code` lets a view word it in its language.
   const fileError = (code, message) => Object.assign(new Error(message), { code });
@@ -104,8 +104,11 @@
     };
   }
 
+  // `checklist` is the version of the leaders' checklist the entries and the plan were recorded against ("" until
+  // the first checklist is seen, and in work saved before versions were recorded): see retireLeader.
   function cleanLeader(raw) {
     return {
+      checklist: text(MAX.checklist)(raw.checklist),
       details: shaped(LEADER_DETAILS, obj(raw.details === undefined ? {} : raw.details)),
       entries: list(raw.entries, MAX.entries).map(obj).map((entry, i) => ({ id: `e${i + 1}`, ...shaped(ENTRY, entry) })),
       plan: cleanPlan(raw.plan),
@@ -221,12 +224,69 @@
   }
 
   // ===== what the views and the API need =====
-  /** EDA sections for a level, each with only the items that apply to it; [] until a level is chosen. */
+  /**
+   * The numbers teachers see for the items of a level, by item id: "<principle number>.<position among the level's
+   * items of that principle>", as in the printed tool (the id P3.6 can be "3.4"). The ids stay the keys of what is
+   * saved and sent. Before a level is chosen every item of a principle is counted.
+   */
+  function itemNumbers(content, level) {
+    const applies = (item) => !LEVELS.includes(level) || item.levels.includes(level);
+    return Object.fromEntries(content.eda.sections.flatMap((section, s) =>
+      section.items.filter(applies).map((item, i) => [item.id, `${s + 1}.${i + 1}`])));
+  }
+
+  /**
+   * EDA sections for a level, each with only the items that apply to it; [] until a level is chosen.
+   * Each section and item carries `no`, the number to show for it (see itemNumbers).
+   */
   function sectionsFor(content, level) {
     if (!LEVELS.includes(level)) return [];
+    const numbers = itemNumbers(content, level);
     return content.eda.sections
-      .map((section) => ({ ...section, items: section.items.filter((item) => item.levels.includes(level)) }))
+      .map((section, s) => ({
+        ...section, no: String(s + 1),
+        items: section.items.filter((item) => item.levels.includes(level)).map((item) => ({ ...item, no: numbers[item.id] })),
+      }))
       .filter((section) => section.items.length);
+  }
+
+  const RETIRED_MAX = 16; // the longest id ID_RE allows
+  // "2027 v2" → "v2-"; work saved before versions were recorded is from the first checklist.
+  function retiredPrefix(checklist) {
+    const version = /v(\d{1,3})\s*$/i.exec(checklist);
+    return version ? `v${version[1]}-` : checklist ? "old-" : "v1-";
+  }
+
+  /**
+   * The leader part made safe for the checklist in `content`. The leaders' checklist keeps its item ids from one
+   * version to the next while the items behind them change, so work recorded against another version must not
+   * show under today's items. When the part's `checklist` stamp is not this content's version, every entry and
+   * plan link whose id is an item of this checklist is moved to a key that is not ("F1.1" → "v1-F1.1"): it is
+   * then listed, reported and left out of the AI request as an item no longer in the checklist. The part then
+   * takes the stamp. Returns the same state when the stamp already matches.
+   */
+  function retireLeader(state, content) {
+    const version = text(MAX.checklist)(content.walkthrough.meta.version);
+    const { leader } = state;
+    if (leader.checklist === version) return state;
+    const known = new Set(content.walkthrough.focusAreas.flatMap((area) => area.items.map((item) => item.id)));
+    const prefix = retiredPrefix(leader.checklist);
+    const moved = (id) => {
+      if (!known.has(id)) return id;
+      const key = `${prefix}${id}`.slice(0, RETIRED_MAX);
+      return known.has(key) ? `x-${id}`.slice(0, RETIRED_MAX) : key;
+    };
+    const links = (row) => ({ ...row, itemIds: row.itemIds.map(moved) });
+    const plan = leader.plan && { ...leader.plan, strengths: leader.plan.strengths.map(links), priorities: leader.plan.priorities.map(links) };
+    return withPart(state, "leader", {
+      checklist: version, entries: leader.entries.map((entry) => ({ ...entry, itemId: moved(entry.itemId) })), plan,
+    });
+  }
+
+  /** Ids of saved teacher ratings whose item is not in the checklist: work from an earlier version of it. */
+  function staleRatings(state, content) {
+    const known = new Set(content.eda.sections.flatMap((section) => section.items.map((item) => item.id)));
+    return Object.keys(state.teacher.ratings).filter((id) => !known.has(id));
   }
 
   const observation = (id, rating, note, extra) => ({ itemId: id, rating, ...(note.trim() ? { note: note.trim() } : {}), ...extra });
@@ -278,6 +338,6 @@
     KEY, MAX, MAX_DAY, LEVELS, empty, emptyPlan, load, save, today, addDays, weekOf, newId,
     setTeacherDetail, setLeaderDetail, setLang, setRating, addEntry, updateEntry, removeEntry,
     setPlan, updatePlan, planFromReply, resetTeacher, resetLeader, exportFile, importFile,
-    sectionsFor, teacherObservations, leaderObservations, progress,
+    itemNumbers, sectionsFor, staleRatings, retireLeader, teacherObservations, leaderObservations, progress,
   };
 })();
